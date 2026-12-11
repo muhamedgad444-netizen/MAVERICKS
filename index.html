@@ -1,0 +1,3263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>911 — Configurator</title>
+<style>
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('data:font/woff2;base64,__INTER_B64__') format('woff2');
+}
+
+:root {
+  --stage: #070505;
+  --bar: #2a2525;
+  --card: #342c2c;
+  --text: #fff;
+  --muted: #a89c9c;
+  --accent: #c42a2a;
+  --light: #f0ece9;
+  --ltext: #342c2c;
+  --lbar: #e4dfdc;
+  --lcard: #f6f3f1;
+  --lline: #dcd5d1;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--stage);
+  color: var(--text);
+  font-family: Inter, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+button {
+  font-family: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  outline: none;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+  overflow: clip;
+  opacity: 0;
+  transition: opacity .7s ease;
+}
+
+#app.ready {
+  opacity: 1;
+}
+
+/* Scenes */
+#dark, #light {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+#dark {
+  background: var(--stage);
+  z-index: 1;
+  cursor: pointer;
+}
+
+#light {
+  background: var(--light);
+  color: var(--ltext);
+  z-index: 30;
+  clip-path: inset(0 0 0 100%);
+  pointer-events: none;
+}
+
+#light.active {
+  pointer-events: auto;
+}
+
+/* Header */
+header.hdr {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100px;
+  display: flex;
+  align-items: center;
+  padding: 0 42px 0 52px;
+  gap: 28px;
+  z-index: 20;
+  cursor: default;
+}
+
+.brand {
+  position: relative;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  font-size: 20px;
+  font-weight: 300;
+  letter-spacing: .2em;
+  width: 150px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.brand span {
+  position: absolute;
+  left: 0;
+  transition: opacity .3s ease;
+}
+
+.tabs {
+  position: relative;
+  height: 44px;
+  flex: 0 1 724px;
+  display: flex;
+  align-items: stretch;
+  background: var(--bar);
+}
+
+header.light .tabs {
+  background: var(--lbar);
+}
+
+.pill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: var(--light);
+  z-index: 0;
+  pointer-events: none;
+  will-change: transform, width;
+}
+
+header.light .pill {
+  background: #121010;
+}
+
+.tab {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: .04em;
+  color: #e8e2e0;
+  cursor: pointer;
+  transition: color .45s;
+  white-space: nowrap;
+}
+
+.tab.inert {
+  cursor: default;
+}
+
+.tab.active {
+  color: #1c1717;
+}
+
+header.light .tab {
+  color: #6e6461;
+}
+
+header.light .tab.active {
+  color: #fff;
+}
+
+.price {
+  font-size: 24px;
+  font-weight: 300;
+  letter-spacing: -.01em;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.next-btn {
+  height: 44px;
+  padding: 0 30px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: opacity .25s ease;
+}
+
+.next-btn:hover {
+  opacity: .55;
+}
+
+header.light .next-btn {
+  background: var(--accent);
+  color: #fff;
+}
+
+.next-btn svg {
+  width: 12px;
+  height: 12px;
+  display: block;
+}
+
+/* Camera world & car layers */
+#world {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  z-index: 1;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.model-stage {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  will-change: clip-path;
+}
+
+.model-stage.vis {
+  visibility: visible;
+}
+
+.layers {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.paint-layer {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  visibility: hidden;
+  will-change: clip-path;
+}
+
+.paint-layer.vis {
+  visibility: visible;
+}
+
+.carbox {
+  position: absolute;
+}
+
+.paint-layer .car-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  mix-blend-mode: screen;
+  -webkit-mask-image:
+    linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 24%, #000 82%, transparent 100%);
+  mask-image:
+    linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 24%, #000 82%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+.rimbox {
+  z-index: 5;
+  pointer-events: none;
+}
+
+.slot {
+  position: absolute;
+}
+
+.dip {
+  position: absolute;
+  inset: 2%;
+  border-radius: 50%;
+  background: #050404;
+  opacity: 0;
+}
+
+.rs {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.rs img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  transform-origin: 50% 50%;
+}
+
+/* Colour ticker */
+#ticker {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 110px;
+  z-index: 5;
+  cursor: default;
+  will-change: transform, opacity;
+}
+
+.track {
+  position: absolute;
+  inset: 0;
+  will-change: transform, opacity;
+}
+
+#modelProgress {
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  height: 1px;
+  width: 0%;
+  background: var(--accent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s ease, width .18s ease-out;
+}
+
+#disclaimer {
+  position: absolute;
+  left: 52px;
+  bottom: 16px;
+  font-size: 10px;
+  font-weight: 300;
+  color: #6e6461;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.tk {
+  position: absolute;
+  top: 0;
+  width: 200px;
+  margin-left: -100px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  transform-origin: 50% 0;
+}
+
+.tk-num {
+  font-size: 16px;
+  font-weight: 300;
+  color: var(--muted);
+  line-height: 1.2;
+}
+
+.tk-name {
+  font-size: 22px;
+  font-weight: 400;
+  color: var(--muted);
+  line-height: 1.25;
+  margin-top: 2px;
+  white-space: nowrap;
+  transition: color .25s ease;
+}
+
+.tk.cur .tk-name {
+  color: #fff;
+}
+
+.tk-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  margin-top: 14px;
+}
+
+.tk-sep {
+  position: absolute;
+  top: 6px;
+  right: -21px;
+  width: 1px;
+  height: 58px;
+  background: #2a2424;
+  pointer-events: none;
+}
+
+/* Floating arrow cursor */
+#arrow {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 28px;
+  height: 28px;
+  color: var(--accent);
+  pointer-events: none;
+  z-index: 25;
+  opacity: 0;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+}
+
+#arrow svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Wheel cards */
+#wheelCards {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  pointer-events: none;
+  z-index: 6;
+  will-change: transform;
+}
+
+.wc {
+  width: 365px;
+  height: 137px;
+  background: var(--card);
+  padding: 0 24px;
+  opacity: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  cursor: pointer;
+  transition: background .4s ease-out, color .4s ease-out, filter .2s ease;
+}
+
+.wc:hover {
+  filter: brightness(.9);
+}
+
+.wc.sel {
+  background: var(--light);
+}
+
+.wc-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.wc-title {
+  font-size: 17px;
+  font-weight: 400;
+  color: var(--text);
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  transition: color .4s ease-out;
+}
+
+.wc-num {
+  font-weight: 300;
+  color: var(--muted);
+  transition: color .4s ease-out;
+}
+
+.wc.sel .wc-title,
+.wc.sel .wc-num {
+  color: var(--accent);
+}
+
+.wc-sub {
+  font-size: 13px;
+  font-weight: 300;
+  color: var(--muted);
+  margin-top: 6px;
+  padding-left: 30px;
+  transition: color .4s ease-out;
+}
+
+.wc.sel .wc-sub {
+  color: #b8aca8;
+}
+
+.wc-thumb {
+  width: 96px;
+  height: 96px;
+  flex-shrink: 0;
+  object-fit: contain;
+  display: block;
+}
+
+/* Interior stage */
+#interior {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: #0b0a0a;
+  clip-path: circle(0px at 50% 50%);
+  pointer-events: none;
+  will-change: clip-path, transform;
+}
+
+#frame {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.shot {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 50%;
+  visibility: hidden;
+  will-change: clip-path, transform;
+}
+
+.shot.vis {
+  visibility: visible;
+}
+
+.shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Material cards */
+#matCards {
+  position: absolute;
+  right: 56px;
+  bottom: 28px;
+  display: flex;
+  gap: 20px;
+  z-index: 6;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.mc {
+  width: 210px;
+  height: 160px;
+  background: var(--card);
+  padding: 18px 20px;
+  opacity: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: left;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background .35s ease, color .35s ease, filter .2s ease;
+}
+
+.mc:hover {
+  filter: brightness(.9);
+}
+
+.mc.sel {
+  background: var(--light);
+}
+
+.mc-title {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.3;
+  color: var(--text);
+  transition: color .35s ease;
+}
+
+.mc-num {
+  font-weight: 300;
+  color: var(--muted);
+  margin-right: 4px;
+  transition: color .35s ease;
+}
+
+.mc.sel .mc-title,
+.mc.sel .mc-num {
+  color: var(--accent);
+}
+
+.mc-swatch {
+  width: 100%;
+  height: 70px;
+  display: flex;
+  overflow: hidden;
+}
+
+.sw-l, .sw-r {
+  flex: 1;
+  height: 100%;
+  background-repeat: no-repeat;
+}
+
+.sw-l {
+  background-size: 200%;
+  background-position: 0 0;
+}
+
+.sw-r {
+  background-size: 320%;
+  background-position: 100% 60%;
+  filter: brightness(.75);
+}
+
+/* Finish / Light summary */
+#summaryBody {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+#topbox {
+  position: absolute;
+  pointer-events: none;
+  will-change: transform;
+}
+
+#topbox img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  opacity: 0;
+  -webkit-mask-image: radial-gradient(closest-side, #000 88%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 88%, transparent 100%);
+}
+
+#topbox img.on {
+  opacity: 1;
+}
+
+#specs {
+  position: absolute;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.sc {
+  border: 1px solid var(--lline);
+  background: var(--lcard);
+  padding: 20px 20px 18px;
+  min-height: 100px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+}
+
+.sc.wide {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+}
+
+.sc.wide.sc-stack {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.sc-val.sc-model {
+  font-size: 20px;
+  font-weight: 400;
+}
+
+.sc-lbl {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  color: #8c827f;
+  font-weight: 500;
+}
+
+.sc-val {
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--ltext);
+  margin-top: 10px;
+  line-height: 1.3;
+}
+
+.sc-sub {
+  font-size: 12px;
+  font-weight: 300;
+  color: #8c827f;
+  margin-top: 3px;
+}
+
+.sc-est {
+  font-size: 12px;
+  font-weight: 300;
+  color: #a89e9b;
+  margin-left: 4px;
+}
+
+.sc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.sc-row .sc-val {
+  margin-top: 0;
+}
+
+.sc-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.sc-wthumb {
+  width: 66px;
+  height: 66px;
+  object-fit: contain;
+  flex-shrink: 0;
+  display: block;
+}
+
+.sc-swatch {
+  width: 70px;
+  height: 50px;
+  display: flex;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+/* Tablet <= 1100px */
+@media (max-width: 1100px) {
+  header.hdr {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 22px 28px 0;
+    row-gap: 14px;
+    column-gap: 20px;
+  }
+
+  .brand {
+    width: auto;
+    flex: 1;
+    height: 24px;
+  }
+
+  #disclaimer {
+    left: 28px;
+    bottom: 10px;
+  }
+
+  .tabs {
+    order: 4;
+    flex: 0 0 100%;
+    height: 40px;
+  }
+
+  .price {
+    font-size: 20px;
+    margin-left: 0;
+  }
+
+  .next-btn {
+    height: 40px;
+    padding: 0 20px;
+  }
+
+  #arrow {
+    display: none;
+  }
+
+  #wheelCards {
+    flex-direction: row;
+    left: 28px;
+    right: 28px;
+    bottom: 28px;
+    top: auto;
+    gap: 12px;
+  }
+
+  .wc {
+    width: auto;
+    height: auto;
+    flex: 1;
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding: 14px;
+    gap: 10px;
+  }
+
+  .wc-thumb {
+    width: 72px;
+    height: 72px;
+    align-self: center;
+  }
+
+  .wc-sub {
+    padding-left: 0;
+  }
+
+  #matCards {
+    left: 28px;
+    right: 28px;
+    bottom: 24px;
+    gap: 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  #matCards::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mc {
+    width: 190px;
+    height: 150px;
+  }
+
+  #light {
+    overflow-y: auto;
+    touch-action: pan-y;
+  }
+
+  #summaryBody {
+    height: auto;
+    min-height: 100%;
+    padding-bottom: 40px;
+  }
+}
+
+/* Mobile <= 600px */
+@media (max-width: 600px) {
+  header.hdr {
+    padding: 16px 16px 0;
+    row-gap: 12px;
+    column-gap: 12px;
+  }
+
+  .brand {
+    font-size: 16px;
+    height: 20px;
+  }
+
+  #disclaimer {
+    left: 16px;
+    bottom: 6px;
+  }
+
+  .price {
+    font-size: 17px;
+  }
+
+  .next-btn {
+    height: 36px;
+    padding: 0 14px;
+    font-size: 11px;
+    gap: 6px;
+  }
+
+  .tabs {
+    height: 36px;
+  }
+
+  .tab {
+    font-size: 10px;
+  }
+
+  .tk {
+    width: 130px;
+    margin-left: -65px;
+  }
+
+  .tk-num {
+    font-size: 13px;
+  }
+
+  .tk-name {
+    font-size: 18px;
+  }
+
+  #trackModel .tk-name {
+    font-size: 14px;
+  }
+
+  .tk-dot {
+    width: 20px;
+    height: 20px;
+    margin-top: 12px;
+  }
+
+  .tk-sep {
+    right: -1px;
+  }
+
+  #wheelCards {
+    left: 16px;
+    right: 16px;
+    bottom: 18px;
+    gap: 8px;
+  }
+
+  .wc {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .wc-thumb {
+    width: 58px;
+    height: 58px;
+  }
+
+  .wc-title {
+    font-size: 13px;
+    gap: 5px;
+  }
+
+  .wc-sub {
+    font-size: 10px;
+    margin-top: 3px;
+  }
+
+  #matCards {
+    left: 16px;
+    right: 16px;
+    bottom: 18px;
+    gap: 10px;
+  }
+
+  .mc {
+    width: 150px;
+    height: 130px;
+    padding: 14px;
+  }
+
+  .mc-title {
+    font-size: 12px;
+  }
+
+  .mc-swatch {
+    height: 54px;
+  }
+
+  #specs {
+    gap: 10px;
+  }
+
+  .sc {
+    padding: 14px;
+    min-height: 86px;
+  }
+
+  .sc-val {
+    font-size: 14px;
+  }
+
+  .sc-wthumb {
+    width: 50px;
+    height: 50px;
+  }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="dark">
+    <header class="hdr dark" id="darkHdr">
+      <div class="brand" id="darkBrand"><span class="cur">911</span></div>
+      <nav class="tabs" aria-label="Configuration steps">
+        <div class="pill" id="darkPill"></div>
+        <button class="tab active" data-step="0" type="button">Model</button>
+        <div class="tab inert">Aero</div>
+        <button class="tab" data-step="1" type="button">Colours</button>
+        <button class="tab" data-step="2" type="button">Wheels</button>
+        <button class="tab" data-step="3" type="button">Interior</button>
+        <button class="tab" data-step="4" type="button">Finish</button>
+      </nav>
+      <div class="price" id="darkPrice">$ 146,400</div>
+      <button class="next-btn" id="nextBtn" type="button">
+        <span>Next step</span>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+      </button>
+    </header>
+
+    <div id="world">
+      <div id="modelStages"></div>
+    </div>
+
+    <div id="interior">
+      <div id="frame"></div>
+    </div>
+
+    <div id="ticker">
+      <div id="trackModel" class="track"></div>
+      <div id="trackColour" class="track" style="opacity:0;pointer-events:none"></div>
+      <div id="modelProgress"></div>
+    </div>
+
+    <div id="wheelCards"></div>
+    <div id="matCards"></div>
+    <div id="disclaimer">Unofficial concept configurator, not affiliated with Porsche, BMW or Mercedes-Benz</div>
+
+    <div id="arrow">
+      <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 14h18M17 8l6 6-6 6"/></svg>
+    </div>
+  </div>
+
+  <div id="light">
+    <header class="hdr light" id="lightHdr">
+      <div class="brand" id="lightBrand"><span class="cur">911</span></div>
+      <nav class="tabs" aria-label="Configuration steps">
+        <div class="pill" id="lightPill"></div>
+        <button class="tab" data-step="0" type="button">Model</button>
+        <div class="tab inert">Aero</div>
+        <button class="tab" data-step="1" type="button">Colours</button>
+        <button class="tab" data-step="2" type="button">Wheels</button>
+        <button class="tab" data-step="3" type="button">Interior</button>
+        <button class="tab active" data-step="4" type="button">Finish</button>
+      </nav>
+      <div class="price" id="lightPrice">$ 146,400</div>
+      <button class="next-btn" id="checkoutBtn" type="button">
+        <span>Checkout</span>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+      </button>
+    </header>
+    <div id="summaryBody">
+      <div id="topbox"></div>
+      <div id="specs"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const MODELS = [
+    {
+      id: '911',
+      shortName: '911',
+      name: '911 Carrera S',
+      brand: 'Porsche',
+      price: '$ 146,400',
+      priceNum: 146400,
+      paints: [
+        {
+          name: 'Guards Red',
+          dot: '#b8121b',
+          stage: '#1a0809',
+          side: '911/Porsche_911_Carrera_side_profile_b719cbcf.jpg',
+          top: '911/Red_car_on_studio_floor_2551a5a5.jpg',
+          alignSide: { scale: 0.982602, dx: 23.16, dy: 38.89 },
+          alignTop: { scale: 0.8355, dx: 221.0, dy: 162.5 },
+        },
+        {
+          name: 'Gentian Blue',
+          dot: '#1d2f5a',
+          stage: '#080c18',
+          side: '911/Red_Porsche_911_side_profile_2bee3088.jpg',
+          top: '911/Porsche_911_Carrera_S_coup\u00e9_153a3841.jpg',
+        },
+        {
+          name: 'GT Silver',
+          dot: '#9a9a9c',
+          stage: '#141416',
+          side: '911/Red_Porsche_911_side_profile_d6343c1c.jpg',
+          top: '911/Porsche_911_Carrera_S_coup\u00e9_21da7f65.jpg',
+        },
+        {
+          name: 'Chalk',
+          dot: '#c9c6bd',
+          stage: '#24221e',
+          side: '911/Red_Porsche_911_side_profile_b7bec14f.jpg',
+          top: '911/Porsche_911_Carrera_S_coup\u00e9_dbb9979b.jpg',
+        },
+      ],
+      wheelSheet: '911/Three_alloy_wheels_displayed_side_53a75acf.jpg',
+      wheels: ['Turbo S', 'RS Spyder', 'Carrera Classic'],
+      wheelSub: 'Forged Aluminium',
+      interiors: [
+        { name: 'Black Leather', sub: 'Sport Seats', url: '911/Porsche_911_interior_front_view_4bc6ae40.jpg' },
+        { name: 'Bordeaux Red Leather', sub: 'Sport Seats', url: '911/Porsche_911_interior_front_view_b42e5fb8.jpg' },
+        { name: 'Race-Tex + Leather', sub: 'Sport Package', url: '911/Porsche_911_interior_front_view_c3fe5a70.jpg' },
+        { name: 'Chalk / Black Two-tone', sub: 'Club Leather', url: '911/Porsche_911_interior_front_view_26ed75bd.jpg' },
+        { name: 'Carbon Full Buckets', sub: 'Lightweight Trim', url: '911/Porsche_911_interior_front_view_e026546b.jpg' },
+      ],
+      specs: { a: ['Power', '473 hp'], b: ['0\u2013100 km/h', '3.3 s'] },
+      geo: {
+        carX0: 239,
+        carX1: 2490,
+        cx: 1365,
+        cy: 879,
+        groundY: 1222,
+        carHeight: 686,
+        hubRear: [2009, 1043],
+        hubFront: [710, 1049],
+        rimR: 150,
+        sheetHubs: [[498, 766], [1360, 767], [2222, 766]],
+        sheetRimR: 321,
+        topCarX0: 480,
+        topCarX1: 2232,
+        sideW: 2720,
+        sideH: 1530,
+        topW: 2720,
+        topH: 1530,
+      },
+    },
+    {
+      id: 'm4',
+      shortName: 'M4',
+      name: 'M4 Competition',
+      brand: 'BMW',
+      price: '$ 84,100',
+      priceNum: 84100,
+      paints: [
+        {
+          name: 'Isle of Man Green',
+          dot: '#0f4a3a',
+          stage: '#07140f',
+          side: 'bmwm4/BMW_M4_Competition_side_profile_7c1b9764.jpg',
+          top: 'bmwm4/BMW_M4_coup\u00e9_overhead_view_41b9078d.jpg',
+          alignSide: { scale: 1.07681, dx: -108.39, dy: -119.65 },
+          alignTop: { scale: 1.0585, dx: -81.5, dy: -60.7 },
+        },
+        {
+          name: 'S\u00e3o Paulo Yellow',
+          dot: '#d9b21c',
+          stage: '#1c1806',
+          side: 'bmwm4/BMW_M4_side_profile_studio_12134cec.jpg',
+          top: 'bmwm4/Green_BMW_M4_overhead_view_42a5ab6c.jpg',
+        },
+        {
+          name: 'Brooklyn Grey',
+          dot: '#7c8084',
+          stage: '#121315',
+          side: 'bmwm4/BMW_M4_side_profile_studio_626c74f5.jpg',
+          top: 'bmwm4/Green_BMW_M4_overhead_view_04a39166.jpg',
+        },
+        {
+          name: 'Black Sapphire',
+          dot: '#1a1c20',
+          stage: '#0a0b0d',
+          side: 'bmwm4/BMW_M4_side_profile_studio_a0b4899c.jpg',
+          top: 'bmwm4/Green_BMW_M4_overhead_view_990c57a3.jpg',
+        },
+      ],
+      wheelSheet: 'bmwm4/Three_performance_alloy_wheels_d\u2026_d06a6ed4.jpg',
+      wheels: ['826M Jet Black', '825M Bi-Colour', '1000M Gold Bronze'],
+      wheelSub: 'M Forged Alloy',
+      interiors: [
+        { name: 'Black Merino Leather', sub: 'M Sport Seats', url: 'bmwm4/BMW_M4_Competition_interior_view_960fd877.jpg' },
+        { name: 'Kyalami Orange / Black', sub: 'M Carbon Buckets', url: 'bmwm4/BMW_M4_Competition_interior_view_386d08a2.jpg' },
+      ],
+      specs: { a: ['Power', '523 hp'], b: ['0\u2013100 km/h', '3.5 s'] },
+      geo: {
+        carX0: 192,
+        carX1: 2546,
+        cx: 1369,
+        cy: 838,
+        groundY: 1202,
+        carHeight: 729,
+        hubRear: [2042, 1024],
+        hubFront: [584, 1025],
+        rimR: 144,
+        sheetHubs: [[499, 766], [1360, 767], [2221, 768]],
+        sheetRimR: 318,
+        topCarX0: 380,
+        topCarX1: 2333,
+        sideW: 2720,
+        sideH: 1530,
+        topW: 2720,
+        topH: 1530,
+      },
+    },
+    {
+      id: 'amg',
+      shortName: 'AMG GT',
+      name: 'AMG GT 63',
+      brand: 'Mercedes-AMG',
+      price: '$ 177,050',
+      priceNum: 177050,
+      paints: [
+        {
+          name: 'Patagonia Red',
+          dot: '#7a1018',
+          stage: '#18080a',
+          side: 'ams/Mercedes-AMG_GT_coup\u00e9_side_profile_cc096539.jpg',
+          top: 'ams/Mercedes-AMG_GT_coup\u00e9_overhead_view_eb0d716b.jpg',
+        },
+        {
+          name: 'Hyper Blue',
+          dot: '#1f4fa8',
+          stage: '#070d1c',
+          side: 'ams/Mercedes-AMG_GT_coup\u00e9_side_profile_473cf7cb.jpg',
+          top: 'ams/Mercedes-AMG_GT_coup\u00e9_overhead_view_46db87ac.jpg',
+        },
+        {
+          name: 'Obsidian Black',
+          dot: '#18181a',
+          stage: '#0b0b0c',
+          side: 'ams/Mercedes-AMG_GT_coup\u00e9_side_profile_ca64b0b1.jpg',
+          top: 'ams/Mercedes-AMG_GT_coup\u00e9_overhead_view_16540b4f.jpg',
+        },
+        {
+          name: 'Polar White',
+          dot: '#dcdad6',
+          stage: '#262523',
+          side: 'ams/Mercedes-AMG_GT_coup\u00e9_side_profile_25c84c32.jpg',
+          top: 'ams/Mercedes-AMG_GT_coup\u00e9_overhead_view_ed2d5892.jpg',
+        },
+      ],
+      wheelSheet: 'ams/Three_alloy_wheels_displayed_tog\u2026_962e4dec.jpg',
+      wheels: ['5-Twin-Spoke Grey', 'Cross-Spoke Black', 'Aero Multi-Spoke'],
+      wheelSub: 'AMG Forged Alloy',
+      interiors: [
+        { name: 'Black Nappa + Microcut', sub: 'AMG Performance', url: 'ams/Interior_view_of_car_cabin_0eb21f6c.jpg' },
+        { name: 'Red Pepper / Black Nappa', sub: 'AMG Performance', url: 'ams/Interior_view_of_car_cabin_227e5ca6.jpg' },
+        { name: 'Yacht Blue / Black Nappa', sub: 'Exclusive Trim', url: 'ams/Interior_view_of_car_cabin_1d493819.jpg' },
+        { name: 'Dark Slate / Black Nappa', sub: 'Exclusive Trim', url: 'ams/Interior_view_of_car_cabin_cf1a15c6.jpg' },
+      ],
+      specs: { a: ['Power', '577 hp'], b: ['0\u2013100 km/h', '3.2 s'] },
+      geo: {
+        carX0: 208,
+        carX1: 2514,
+        cx: 1361,
+        cy: 848,
+        groundY: 1198,
+        carHeight: 701,
+        hubRear: [2056, 1018],
+        hubFront: [647, 1018],
+        rimR: 149,
+        sheetHubs: [[503, 766], [1360, 766], [2216, 766]],
+        sheetRimR: 316,
+        topCarX0: 390,
+        topCarX1: 2325,
+        sideW: 2720,
+        sideH: 1530,
+        topW: 2720,
+        topH: 1530,
+      },
+    },
+  ];
+
+  const STEP_TO_TAB = [0, 2, 3, 4, 5];
+
+  // Easing & math helpers
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const outCubic = (t) => 1 - Math.pow(1 - t, 3);
+  const inOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const inOutQuart = (t) => (t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2);
+
+  function cubicBezier(p1x, p1y, p2x, p2y) {
+    const cx = 3 * p1x, bx = 3 * (p2x - p1x) - cx, ax = 1 - cx - bx;
+    const cy = 3 * p1y, by = 3 * (p2y - p1y) - cy, ay = 1 - cy - by;
+    const sx = (t) => ((ax * t + bx) * t + cx) * t;
+    const dx = (t) => (3 * ax * t + 2 * bx) * t + cx;
+    const sy = (t) => ((ay * t + by) * t + cy) * t;
+    return (x) => {
+      if (x <= 0) return 0;
+      if (x >= 1) return 1;
+      let t = x;
+      for (let i = 0; i < 6; i++) {
+        const d = dx(t);
+        if (Math.abs(d) < 1e-6) break;
+        t -= (sx(t) - x) / d;
+        t = clamp(t, 0, 1);
+      }
+      return sy(t);
+    };
+  }
+  const tickerEase = cubicBezier(0.6, 0, 0.2, 1);
+
+  const WIPE_TABLE = [
+    [0, 0], [0.03, 0.03], [0.086, 0.26], [0.157, 0.53], [0.229, 0.68],
+    [0.3, 0.77], [0.371, 0.85], [0.443, 0.895], [0.57, 0.945], [0.72, 0.975], [1, 1]
+  ];
+  function tableEase(table, t) {
+    if (t <= table[0][0]) return table[0][1];
+    const last = table[table.length - 1];
+    if (t >= last[0]) return last[1];
+    for (let i = 1; i < table.length; i++) {
+      const [t1, v1] = table[i];
+      if (t <= t1) {
+        const [t0, v0] = table[i - 1];
+        return lerp(v0, v1, (t - t0) / (t1 - t0));
+      }
+    }
+    return last[1];
+  }
+  const wipeEase = (t) => tableEase(WIPE_TABLE, t);
+
+  function logTableInterp(table, t) {
+    if (t <= table[0][0]) return table[0][1];
+    const last = table[table.length - 1];
+    if (t >= last[0]) return last[1];
+    for (let i = 1; i < table.length; i++) {
+      const [t1, v1] = table[i];
+      if (t <= t1) {
+        const [t0, v0] = table[i - 1];
+        const f = (t - t0) / (t1 - t0);
+        return Math.exp(lerp(Math.log(v0), Math.log(v1), f));
+      }
+    }
+    return last[1];
+  }
+
+  const COLOUR_RAD_TABLE = [[0, 15], [0.25, 64], [0.53, 316]];
+  const INTERIOR_RAD_TABLE = [
+    [0, 9], [0.07, 14], [0.15, 19], [0.22, 25], [0.28, 29],
+    [0.37, 38], [0.43, 62], [0.52, 110], [0.58, 200], [0.65, 330]
+  ];
+  const MAT_RAD_TABLE = [
+    [0, 2.6], [0.15, 5], [0.22, 9], [0.3, 14], [0.39, 21],
+    [0.45, 28], [0.54, 40], [0.62, 57], [0.69, 80], [0.77, 130],
+    [0.84, 190], [0.92, 260], [0.99, 350]
+  ];
+
+  // rAF tween helper using performance.now()
+  const activeTweens = new Set();
+  function tween(durationMs, onUpdate, { delay = 0, ease = (t) => t, onDone = null } = {}) {
+    return new Promise((resolve) => {
+      const start = performance.now() + delay;
+      const obj = { cancelled: false };
+      activeTweens.add(obj);
+      function tick(now) {
+        if (obj.cancelled) {
+          activeTweens.delete(obj);
+          resolve(false);
+          return;
+        }
+        if (now < start) {
+          requestAnimationFrame(tick);
+          return;
+        }
+        const raw = durationMs <= 0 ? 1 : clamp((now - start) / durationMs, 0, 1);
+        onUpdate(ease(raw), raw);
+        if (raw < 1) {
+          requestAnimationFrame(tick);
+        } else {
+          activeTweens.delete(obj);
+          if (onDone) onDone();
+          resolve(true);
+        }
+      }
+      requestAnimationFrame(tick);
+    });
+  }
+  const waitMs = (ms) => tween(ms, () => {});
+
+  const yieldMacro = () => new Promise((r) => setTimeout(r, 0));
+
+  // Image loading & canvas processing
+  function loadImage(src) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      if (/^https?:/i.test(src)) img.crossOrigin = 'anonymous';
+      img.onload = () => resolve(img);
+      img.onerror = (e) => reject(e);
+      img.src = encodeURI(src);
+    });
+  }
+
+  function canvasToUrl(canvas, type, quality) {
+    return new Promise((resolve, reject) => {
+      canvas.toBlob((blob) => {
+        if (!blob) return reject(new Error('toBlob failed'));
+        resolve(URL.createObjectURL(blob));
+      }, type, quality);
+    });
+  }
+
+  async function processSideImage(src, align = null) {
+    const img = await loadImage(src);
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    if (align) {
+      ctx.fillStyle = '#080808';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, align.dx, align.dy, w * align.scale, h * align.scale);
+    } else {
+      ctx.drawImage(img, 0, 0);
+    }
+    try {
+      const id = ctx.getImageData(0, 0, w, h);
+      const d = id.data;
+      const lut = new Uint8ClampedArray(256);
+      for (let v = 0; v < 256; v++) {
+        lut[v] = clamp(Math.round(((v - 10) * 255) / 245), 0, 255);
+      }
+      for (let i = 0; i < d.length; i += 4) {
+        d[i] = lut[d[i]];
+        d[i + 1] = lut[d[i + 1]];
+        d[i + 2] = lut[d[i + 2]];
+      }
+      ctx.putImageData(id, 0, 0);
+      return await canvasToUrl(c, 'image/jpeg', 0.92);
+    } catch {
+      return encodeURI(src);
+    }
+  }
+
+  async function processTopImage(src, align = null) {
+    const encoded = encodeURI(src);
+    if (!align) return encoded;
+    const img = await loadImage(src);
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    try {
+      ctx.drawImage(img, 0, 0);
+      const px = ctx.getImageData(20, 20, 1, 1).data;
+      ctx.fillStyle = `rgb(${px[0]},${px[1]},${px[2]})`;
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, align.dx, align.dy, w * align.scale, h * align.scale);
+      return await canvasToUrl(c, 'image/jpeg', 0.92);
+    } catch {
+      return encoded;
+    }
+  }
+
+  async function processWheelSheet(src, modelGeo, yieldBetween = false) {
+    const sheet = await loadImage(src);
+    const results = [];
+
+    for (const [hx, hy] of modelGeo.sheetHubs) {
+      if (yieldBetween) await yieldMacro();
+
+      // 680x680 rotating rim + static caliper
+      const S = 680;
+      const HALF = 340;
+      const cTmp = document.createElement('canvas');
+      cTmp.width = S;
+      cTmp.height = S;
+      const ctxT = cTmp.getContext('2d', { willReadFrequently: true });
+      ctxT.drawImage(sheet, hx - HALF, hy - HALF, S, S, 0, 0, S, S);
+
+      try {
+        const srcData = ctxT.getImageData(0, 0, S, S).data;
+
+        // 1. Per-pixel redness
+        const red = new Float32Array(S * S);
+        for (let i = 0, p = 0; i < S * S; i++, p += 4) {
+          const r = srcData[p], g = srcData[p + 1], b = srcData[p + 2];
+          const mx = g > b ? g : b;
+          red[i] = clamp((r - 1.5 * mx - 25) / 40, 0, 1);
+        }
+
+        // 2. 7x7 max filter weighted by 1 - 0.12 * max(|dx|, |dy|)
+        const grown = new Float32Array(S * S);
+        for (let y = 0; y < S; y++) {
+          const y0 = y - 3 < 0 ? 0 : y - 3;
+          const y1 = y + 3 >= S ? S - 1 : y + 3;
+          for (let x = 0; x < S; x++) {
+            const x0 = x - 3 < 0 ? 0 : x - 3;
+            const x1 = x + 3 >= S ? S - 1 : x + 3;
+            let best = 0;
+            for (let ny = y0; ny <= y1; ny++) {
+              const ady = Math.abs(ny - y);
+              const row = ny * S;
+              for (let nx = x0; nx <= x1; nx++) {
+                const adx = Math.abs(nx - x);
+                const dmax = adx > ady ? adx : ady;
+                const val = red[row + nx] * (1 - 0.12 * dmax);
+                if (val > best) best = val;
+              }
+            }
+            grown[y * S + x] = best;
+          }
+        }
+
+        // 3. Output rotating rim and static caliper
+        const cRim = document.createElement('canvas');
+        cRim.width = S;
+        cRim.height = S;
+        const ctxRim = cRim.getContext('2d');
+        const rimImg = ctxRim.createImageData(S, S);
+        const rimD = rimImg.data;
+
+        const cCal = document.createElement('canvas');
+        cCal.width = S;
+        cCal.height = S;
+        const ctxCal = cCal.getContext('2d');
+        const calImg = ctxCal.createImageData(S, S);
+        const calD = calImg.data;
+
+        for (let y = 0; y < S; y++) {
+          const dy = y - HALF;
+          for (let x = 0; x < S; x++) {
+            const dx = x - HALF;
+            const dist = Math.hypot(dx, dy);
+            const roundA = clamp((330 - dist) / 6, 0, 1);
+            const idx = y * S + x;
+            const p = idx * 4;
+            const gVal = grown[idx];
+            const r = srcData[p], g = srcData[p + 1], b = srcData[p + 2];
+
+            // Rim: blend toward rgb(34, 33, 34)
+            rimD[p] = Math.round(lerp(r, 34, gVal));
+            rimD[p + 1] = Math.round(lerp(g, 33, gVal));
+            rimD[p + 2] = Math.round(lerp(b, 34, gVal));
+            rimD[p + 3] = Math.round(roundA * 255);
+
+            // Caliper: original pixels with alpha = roundA * grown
+            calD[p] = r;
+            calD[p + 1] = g;
+            calD[p + 2] = b;
+            calD[p + 3] = Math.round(roundA * gVal * 255);
+          }
+        }
+        ctxRim.putImageData(rimImg, 0, 0);
+        ctxCal.putImageData(calImg, 0, 0);
+
+        // 4. Thumbnail: 780x780 around hub -> round alpha -> 300x300
+        const TS = 780;
+        const TH = 390;
+        const cThSrc = document.createElement('canvas');
+        cThSrc.width = TS;
+        cThSrc.height = TS;
+        const ctxThSrc = cThSrc.getContext('2d', { willReadFrequently: true });
+        ctxThSrc.drawImage(sheet, hx - TH, hy - TH, TS, TS, 0, 0, TS, TS);
+        const thId = ctxThSrc.getImageData(0, 0, TS, TS);
+        const thD = thId.data;
+        for (let y = 0; y < TS; y++) {
+          const dy = y - TH;
+          for (let x = 0; x < TS; x++) {
+            const dx = x - TH;
+            const dist = Math.hypot(dx, dy);
+            const a = clamp((382 - dist) / 4, 0, 1);
+            const p = (y * TS + x) * 4;
+            thD[p + 3] = Math.round(a * 255);
+          }
+        }
+        ctxThSrc.putImageData(thId, 0, 0);
+
+        const cThOut = document.createElement('canvas');
+        cThOut.width = 300;
+        cThOut.height = 300;
+        const ctxThOut = cThOut.getContext('2d');
+        ctxThOut.imageSmoothingQuality = 'high';
+        ctxThOut.drawImage(cThSrc, 0, 0, 300, 300);
+
+        const [rimUrl, calUrl, thumbUrl] = await Promise.all([
+          canvasToUrl(cRim, 'image/webp', 0.9),
+          canvasToUrl(cCal, 'image/webp', 0.9),
+          canvasToUrl(cThOut, 'image/webp', 0.9),
+        ]);
+        results.push({ rimUrl, calUrl, thumbUrl });
+      } catch {
+        const fallback = encodeURI(src);
+        results.push({ rimUrl: fallback, calUrl: '', thumbUrl: fallback });
+      }
+    }
+    return results;
+  }
+
+  async function processSwatch(src) {
+    const img = await loadImage(src);
+    const scale = img.naturalWidth / 2688;
+    const c = document.createElement('canvas');
+    c.width = 240;
+    c.height = 240;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 380 * scale, 560 * scale, 700 * scale, 700 * scale, 0, 0, 240, 240);
+    try {
+      const url = await canvasToUrl(c, 'image/webp', 0.9);
+      return { img, url };
+    } catch {
+      return { img, url: encodeURI(src) };
+    }
+  }
+
+  // DOM references
+  const app = document.getElementById('app');
+  const darkEl = document.getElementById('dark');
+  const lightEl = document.getElementById('light');
+  const darkHdr = document.getElementById('darkHdr');
+  const lightHdr = document.getElementById('lightHdr');
+  const darkBrand = document.getElementById('darkBrand');
+  const lightBrand = document.getElementById('lightBrand');
+  const darkPrice = document.getElementById('darkPrice');
+  const lightPrice = document.getElementById('lightPrice');
+  const darkPill = document.getElementById('darkPill');
+  const lightPill = document.getElementById('lightPill');
+  const world = document.getElementById('world');
+  const modelStagesEl = document.getElementById('modelStages');
+  const ticker = document.getElementById('ticker');
+  const trackModel = document.getElementById('trackModel');
+  const trackColour = document.getElementById('trackColour');
+  const modelProgressEl = document.getElementById('modelProgress');
+  const arrowEl = document.getElementById('arrow');
+  const wheelCardsEl = document.getElementById('wheelCards');
+  const interiorEl = document.getElementById('interior');
+  const frameEl = document.getElementById('frame');
+  const matCardsEl = document.getElementById('matCards');
+  const topboxEl = document.getElementById('topbox');
+  const specsEl = document.getElementById('specs');
+  const nextBtn = document.getElementById('nextBtn');
+  const checkoutBtn = document.getElementById('checkoutBtn');
+
+  // Application state
+  const state = {
+    step: 0, // 0 Model, 1 Colours, 2 Wheels, 3 Interior, 4 Finish
+    model: 0,
+    paint: 0,
+    wheel: 0,
+    mat: 0,
+    zoom: 0,
+    push: 0,
+    tickerModelPos: 0,
+    tickerColourPos: 0,
+    slideDark: 0,
+    slideTop: 0,
+    rimAngle: 0,
+    framingIdx: 0,
+    pillDarkPos: 0,
+    pillLightPos: 5,
+    zTopStage: 2,
+    zTopPaint: 2,
+    zTopShot: 2,
+    displayedPrice: MODELS[0].priceNum,
+  };
+
+  // Layout geometry cache (for active model)
+  let geo = {
+    vw: window.innerWidth,
+    vh: window.innerHeight,
+    mob: false,
+    tab: false,
+    hdr: 100,
+    carW: 0,
+    k: 0,
+    boxL: 0,
+    boxT: 0,
+    boxW: 0,
+    boxH: 0,
+    cy: 0,
+    oy: 0,
+    hubX: 0,
+    hubY: 0,
+    ox: 0,
+    spacing: 242,
+    modelSpacing: 242,
+    slideDist: 0,
+  };
+
+  // Per-model stage DOM & asset cache
+  const modelStages = [];
+  const modelDom = []; // { stage, carboxEls, paintLayers, sideCarImgs, slotStacks, dipEls }
+  const modelAssets = new Array(MODELS.length).fill(null);
+  const modelPromises = new Array(MODELS.length).fill(null);
+  const modelProgressListeners = MODELS.map(() => new Set());
+
+  const tkModelEls = [];
+  let tkColourEls = [];
+  let wcEls = [];
+  let mcEls = [];
+  let shotEls = [];
+  let topImgs = [];
+
+  function showModelProgress(pct) {
+    modelProgressEl.style.opacity = '1';
+    modelProgressEl.style.width = `${clamp(pct * 100, 4, 100)}%`;
+  }
+
+  function hideModelProgress() {
+    modelProgressEl.style.opacity = '0';
+    setTimeout(() => {
+      if (modelProgressEl.style.opacity === '0') modelProgressEl.style.width = '0%';
+    }, 220);
+  }
+
+  function isModelReady(m) {
+    return Boolean(modelAssets[m]);
+  }
+
+  function ensureModelReady(m, onProgress = null, yieldBetween = false) {
+    if (modelAssets[m]) {
+      if (onProgress) onProgress(1);
+      return Promise.resolve(modelAssets[m]);
+    }
+    if (onProgress) modelProgressListeners[m].add(onProgress);
+    if (!modelPromises[m]) {
+      modelPromises[m] = (async () => {
+        const mod = MODELS[m];
+        const total = mod.paints.length * 2 + 1 + mod.interiors.length + 1;
+        let done = 0;
+        const bump = () => {
+          done += 1;
+          const pct = done / total;
+          modelProgressListeners[m].forEach((fn) => fn(pct));
+        };
+
+        const sideUrlsPromise = Promise.all(
+          mod.paints.map((p) =>
+            processSideImage(p.side, p.alignSide).then((u) => {
+              bump();
+              return u;
+            })
+          )
+        );
+        const topUrlsPromise = Promise.all(
+          mod.paints.map((p) =>
+            processTopImage(p.top, p.alignTop).then((u) => {
+              bump();
+              return u;
+            })
+          )
+        );
+        const wheelsPromise = processWheelSheet(mod.wheelSheet, mod.geo, yieldBetween).then((w) => {
+          bump();
+          return w;
+        });
+        const swatchesPromise = Promise.all(
+          mod.interiors.map((intItem) =>
+            processSwatch(intItem.url).then((s) => {
+              bump();
+              return s;
+            })
+          )
+        );
+
+        const [sideUrls, topUrls, wheels, swatches] = await Promise.all([
+          sideUrlsPromise,
+          topUrlsPromise,
+          wheelsPromise,
+          swatchesPromise,
+        ]);
+
+        // Populate stage images & decode all before marking ready
+        const dom = modelDom[m];
+        const decodeList = [];
+
+        dom.sideCarImgs.forEach((img, i) => {
+          img.src = sideUrls[i];
+          decodeList.push(img.decode().catch(() => {}));
+        });
+
+        mod.wheels.forEach((_, wi) => {
+          const wa = wheels[wi];
+          ['rear', 'front'].forEach((key) => {
+            const st = dom.slotStacks[key][wi];
+            st.rim.src = wa.rimUrl;
+            st.cal.src = wa.calUrl;
+            decodeList.push(st.rim.decode().catch(() => {}));
+            if (wa.calUrl) decodeList.push(st.cal.decode().catch(() => {}));
+          });
+          const thumbImg = new Image();
+          thumbImg.src = wa.thumbUrl;
+          decodeList.push(thumbImg.decode().catch(() => {}));
+        });
+
+        swatches.forEach(({ img }) => {
+          decodeList.push(img.decode().catch(() => {}));
+        });
+
+        await Promise.all(decodeList);
+        bump();
+
+        const result = {
+          sideUrls,
+          topUrls,
+          wheels,
+          swatches: swatches.map((s) => s.url),
+        };
+        modelAssets[m] = result;
+        modelProgressListeners[m].forEach((fn) => fn(1));
+        modelProgressListeners[m].clear();
+        return result;
+      })();
+    }
+    return modelPromises[m];
+  }
+
+  function scheduleBackgroundBuilds() {
+    const queue = [1, 2];
+    const runNext = () => {
+      if (!queue.length) return;
+      const nextModel = queue.shift();
+      const start = () => {
+        ensureModelReady(nextModel, null, true).finally(() => {
+          if (queue.length) setTimeout(runNext, 80);
+        });
+      };
+      if ('requestIdleCallback' in window) {
+        requestIdleCallback(start, { timeout: 600 });
+      } else {
+        setTimeout(start, 120);
+      }
+    };
+    setTimeout(runNext, 150);
+  }
+
+  // Build initial model stages & model ticker
+  function buildShellDom() {
+    // Model ticker items
+    MODELS.forEach((mod, i) => {
+      const tk = document.createElement('div');
+      tk.className = 'tk' + (i === 0 ? ' cur' : '');
+      tk.innerHTML =
+        `<div class="tk-num">0${i + 1}</div>` +
+        `<div class="tk-name">${mod.name}</div>` +
+        `<div class="tk-dot" style="background:${mod.paints[0].dot}"></div>` +
+        (i < MODELS.length - 1 ? `<div class="tk-sep"></div>` : '');
+      tk.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (state.step !== 0) return;
+        enqueue({ type: 'model', index: i });
+      });
+      trackModel.appendChild(tk);
+      tkModelEls.push(tk);
+    });
+
+    // Per-model stage shells (paint layers + rimbox)
+    MODELS.forEach((mod, m) => {
+      const g = mod.geo;
+      const stage = document.createElement('div');
+      stage.className = 'model-stage' + (m === 0 ? ' vis' : '');
+      if (m === 0) stage.style.zIndex = 2;
+
+      const layers = document.createElement('div');
+      layers.className = 'layers';
+      const carboxEls = [];
+      const paintLayers = [];
+      const sideCarImgs = [];
+
+      mod.paints.forEach((p, i) => {
+        const layer = document.createElement('div');
+        layer.className = 'paint-layer' + (i === 0 ? ' vis' : '');
+        layer.style.background = p.stage;
+        if (i === 0) layer.style.zIndex = 2;
+        const cb = document.createElement('div');
+        cb.className = 'carbox';
+        const img = document.createElement('img');
+        img.className = 'car-img';
+        img.alt = `${mod.brand} ${mod.name} ${p.name}`;
+        cb.appendChild(img);
+        layer.appendChild(cb);
+        layers.appendChild(layer);
+        carboxEls.push(cb);
+        paintLayers.push(layer);
+        sideCarImgs.push(img);
+      });
+
+      const rimbox = document.createElement('div');
+      rimbox.className = 'rimbox carbox';
+      carboxEls.push(rimbox);
+
+      const slotRear = document.createElement('div');
+      slotRear.className = 'slot';
+      const slotFront = document.createElement('div');
+      slotFront.className = 'slot';
+      rimbox.appendChild(slotRear);
+      rimbox.appendChild(slotFront);
+
+      const slotStacks = { rear: [], front: [] };
+      const dipEls = { rear: null, front: null };
+      const discR = g.rimR * (340 / g.sheetRimR);
+
+      [
+        { el: slotRear, key: 'rear', hub: g.hubRear },
+        { el: slotFront, key: 'front', hub: g.hubFront },
+      ].forEach(({ el, key, hub }) => {
+        const wPct = ((2 * discR) / g.sideW) * 100;
+        const hPct = ((2 * discR) / g.sideH) * 100;
+        const lPct = ((hub[0] - discR) / g.sideW) * 100;
+        const tPct = ((hub[1] - discR) / g.sideH) * 100;
+        el.style.width = wPct + '%';
+        el.style.height = hPct + '%';
+        el.style.left = lPct + '%';
+        el.style.top = tPct + '%';
+
+        const dip = document.createElement('div');
+        dip.className = 'dip';
+        el.appendChild(dip);
+        dipEls[key] = dip;
+
+        mod.wheels.forEach((_, wi) => {
+          const rs = document.createElement('div');
+          rs.className = 'rs';
+          rs.style.opacity = wi === 0 ? '1' : '0';
+          const rim = document.createElement('img');
+          rim.className = 'rim';
+          rim.alt = '';
+          const cal = document.createElement('img');
+          cal.className = 'cal';
+          cal.alt = '';
+          rs.appendChild(rim);
+          rs.appendChild(cal);
+          el.appendChild(rs);
+          slotStacks[key].push({ rs, rim, cal });
+        });
+      });
+
+      stage.appendChild(layers);
+      stage.appendChild(rimbox);
+      modelStagesEl.appendChild(stage);
+      modelStages.push(stage);
+      modelDom.push({ stage, carboxEls, paintLayers, sideCarImgs, slotStacks, dipEls });
+    });
+  }
+
+  function syncActiveModelDom(m) {
+    const mod = MODELS[m];
+    const assets = modelAssets[m];
+
+    // Colour ticker
+    trackColour.innerHTML = '';
+    tkColourEls = [];
+    mod.paints.forEach((p, i) => {
+      const tk = document.createElement('div');
+      tk.className = 'tk' + (i === state.paint ? ' cur' : '');
+      tk.innerHTML =
+        `<div class="tk-num">0${i + 1}</div>` +
+        `<div class="tk-name">${p.name}</div>` +
+        `<div class="tk-dot" style="background:${p.dot}"></div>` +
+        (i < mod.paints.length - 1 ? `<div class="tk-sep"></div>` : '');
+      tk.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (state.step !== 1) return;
+        enqueue({ type: 'colour', index: i });
+      });
+      trackColour.appendChild(tk);
+      tkColourEls.push(tk);
+    });
+    state.tickerColourPos = state.paint;
+    applyColourTicker();
+
+    // Wheel cards
+    wheelCardsEl.innerHTML = '';
+    wcEls = [];
+    mod.wheels.forEach((wName, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'wc' + (i === state.wheel ? ' sel' : '');
+      btn.style.opacity = state.step === 2 ? '1' : '0';
+      btn.innerHTML =
+        `<div class="wc-info">` +
+          `<div class="wc-title"><span class="wc-num">0${i + 1}</span><span>${wName}</span></div>` +
+          `<div class="wc-sub">${mod.wheelSub}</div>` +
+        `</div>` +
+        `<img class="wc-thumb" src="${assets.wheels[i].thumbUrl}" alt="${wName}">`;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (state.step !== 2) return;
+        enqueue({ type: 'wheel', index: i });
+      });
+      wheelCardsEl.appendChild(btn);
+      wcEls.push(btn);
+    });
+
+    // Interior shots
+    frameEl.innerHTML = '';
+    shotEls = [];
+    mod.interiors.forEach((intItem, i) => {
+      const shot = document.createElement('div');
+      shot.className = 'shot' + (i === state.mat ? ' vis' : '');
+      if (i === state.mat) shot.style.zIndex = 2;
+      const img = document.createElement('img');
+      if (/^https?:/i.test(intItem.url)) img.crossOrigin = 'anonymous';
+      img.src = encodeURI(intItem.url);
+      img.alt = `${intItem.name}${intItem.sub ? ' — ' + intItem.sub : ''}`;
+      shot.appendChild(img);
+      frameEl.appendChild(shot);
+      shotEls.push(shot);
+    });
+    state.zTopShot = 2;
+
+    // Material cards
+    matCardsEl.innerHTML = '';
+    mcEls = [];
+    mod.interiors.forEach((intItem, i) => {
+      const swUrl = assets.swatches[i];
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'mc' + (i === state.mat ? ' sel' : '');
+      btn.style.opacity = state.step === 3 ? '1' : '0';
+      btn.innerHTML =
+        `<div class="mc-title"><span class="mc-num">0${i + 1}</span>${intItem.name}${intItem.sub ? `<br>${intItem.sub}` : ''}</div>` +
+        `<div class="mc-swatch">` +
+          `<div class="sw-l" style="background-image:url('${swUrl}')"></div>` +
+          `<div class="sw-r" style="background-image:url('${swUrl}')"></div>` +
+        `</div>`;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (state.step !== 3) return;
+        enqueue({ type: 'mat', index: i });
+      });
+      matCardsEl.appendChild(btn);
+      mcEls.push(btn);
+    });
+
+    // Top view images
+    topboxEl.innerHTML = '';
+    topImgs = [];
+    mod.paints.forEach((p, i) => {
+      const img = document.createElement('img');
+      const src = assets.topUrls[i];
+      if (/^https?:/i.test(src)) img.crossOrigin = 'anonymous';
+      img.src = src;
+      img.alt = `${mod.brand} ${mod.name} ${p.name} top view`;
+      if (i === state.paint) img.classList.add('on');
+      topboxEl.appendChild(img);
+      topImgs.push(img);
+    });
+
+    setCardInteractivity(state.step);
+  }
+
+  function snapStageToDefaults(m) {
+    const dom = modelDom[m];
+    dom.paintLayers.forEach((layer, i) => {
+      layer.classList.toggle('vis', i === 0);
+      layer.style.zIndex = i === 0 ? 2 : 1;
+      layer.style.clipPath = '';
+    });
+    state.zTopPaint = 2;
+    ['rear', 'front'].forEach((key) => {
+      dom.slotStacks[key].forEach((st, wi) => {
+        st.rs.style.opacity = wi === 0 ? '1' : '0';
+        st.rim.style.transform = 'rotate(0deg)';
+        st.rim.style.filter = '';
+        st.cal.style.filter = '';
+      });
+      dom.dipEls[key].style.opacity = '0';
+    });
+  }
+
+  function computeModelBox(m, vw, vh, mob, tab, hdr) {
+    const g = MODELS[m].geo;
+    const carSpan = g.carX1 - g.carX0;
+    let carW = mob ? 0.94 * vw : tab ? 0.8 * vw : 0.55 * vw;
+    const avail = mob ? 0.36 * vh : tab ? 0.34 * vh : 0.42 * vh;
+    carW = Math.min(carW, (avail * carSpan) / g.carHeight);
+    const k = carW / carSpan;
+    const boxW = g.sideW * k;
+    const boxH = g.sideH * k;
+    const cy = mob
+      ? hdr + 0.38 * (vh - hdr)
+      : tab
+      ? hdr + 0.43 * (vh - hdr)
+      : 0.46 * vh;
+    const boxL = vw / 2 - g.cx * k;
+    const boxT = cy - g.cy * k;
+    const oy = boxT + g.groundY * k;
+    const hubX = boxL + g.hubFront[0] * k;
+    const hubY = boxT + g.hubFront[1] * k;
+    const target = tab ? 0.5 * vw : 0.36 * vw;
+    const ox = (2.23 * hubX - target) / 1.23;
+    return { carW, k, boxL, boxT, boxW, boxH, cy, oy, hubX, hubY, ox };
+  }
+
+  // Layout computation & DOM application
+  function computeLayout() {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const mob = vw <= 600;
+    const tab = vw <= 1100;
+    const hdr = darkHdr.getBoundingClientRect().bottom || 100;
+
+    // Apply carbox geometry for every model using its own geo
+    let activeBox = null;
+    MODELS.forEach((_, m) => {
+      const b = computeModelBox(m, vw, vh, mob, tab, hdr);
+      if (m === state.model) activeBox = b;
+      modelDom[m].carboxEls.forEach((el) => {
+        el.style.left = b.boxL + 'px';
+        el.style.top = b.boxT + 'px';
+        el.style.width = b.boxW + 'px';
+        el.style.height = b.boxH + 'px';
+      });
+    });
+
+    const spacing = mob ? 130 : 242;
+    const modelSpacing = mob ? 142 : 242;
+    const slideDist = tab ? 0.16 * vw : 0.3125 * vw;
+
+    geo = {
+      vw,
+      vh,
+      mob,
+      tab,
+      hdr,
+      ...activeBox,
+      spacing,
+      modelSpacing,
+      slideDist,
+    };
+
+    // Ticker top
+    let tickerTop = mob
+      ? geo.oy + 60
+      : tab
+      ? geo.oy + 70
+      : vh * 0.57 + Math.max(0, geo.oy - 0.57 * vh) + 40;
+    tickerTop = Math.min(tickerTop, mob ? vh - 110 : vh - 130);
+    ticker.style.top = tickerTop + 'px';
+
+    // Wheel cards desktop position
+    if (!tab) {
+      wheelCardsEl.style.right = '40px';
+      wheelCardsEl.style.left = '';
+      wheelCardsEl.style.bottom = '';
+      wheelCardsEl.style.top = Math.max(hdr + 20, 0.5 * vh - 176) + 'px';
+    } else {
+      wheelCardsEl.style.top = '';
+      wheelCardsEl.style.right = '';
+      wheelCardsEl.style.left = '';
+      wheelCardsEl.style.bottom = '';
+    }
+
+    // Summary layout (uses active model's top-view span)
+    const activeGeo = MODELS[state.model].geo;
+    const lightHdrRect = lightHdr.getBoundingClientRect();
+    const lhdr = lightHdrRect.height ? lightHdrRect.bottom : hdr;
+    let sumCarW, sumCx, sumCy;
+    if (!tab) {
+      sumCarW = 0.41 * vw;
+      sumCx = 0.305 * vw;
+      sumCy = 0.56 * vh;
+    } else if (!mob) {
+      sumCarW = Math.min(0.7 * vw, vh - lhdr);
+      sumCx = 0.5 * vw;
+      sumCy = lhdr + 0.24 * (vh - lhdr) + 10;
+    } else {
+      sumCarW = 0.86 * vw;
+      sumCx = 0.5 * vw;
+      sumCy = lhdr + 0.2 * (vh - lhdr);
+    }
+    const topSpan = activeGeo.topCarX1 - activeGeo.topCarX0;
+    const topW = sumCarW / (topSpan / activeGeo.topW);
+    const topH = topW * (activeGeo.topH / activeGeo.topW);
+    topboxEl.style.width = topW + 'px';
+    topboxEl.style.height = topH + 'px';
+    topboxEl.style.left = sumCx - topW / 2 + 'px';
+    topboxEl.style.top = sumCy - topH / 2 + 'px';
+
+    if (!tab) {
+      const spW = 0.37 * vw;
+      specsEl.style.width = spW + 'px';
+      specsEl.style.right = 0.038 * vw + 'px';
+      specsEl.style.left = '';
+      specsEl.style.top = 0.56 * vh + 'px';
+      specsEl.style.transform = 'translateY(-50%)';
+    } else {
+      const pad = mob ? 16 : 28;
+      const spW = Math.min(640, vw - pad * 2);
+      specsEl.style.width = spW + 'px';
+      specsEl.style.left = (vw - spW) / 2 + 'px';
+      specsEl.style.right = '';
+      specsEl.style.top = sumCy + topH / 2 + (mob ? 18 : 26) + 'px';
+      specsEl.style.transform = '';
+    }
+
+    applyCamera();
+    applyModelTicker();
+    applyColourTicker();
+    applySlides();
+    positionPill(darkPill, darkHdr, state.pillDarkPos);
+    positionPill(lightPill, lightHdr, state.pillLightPos);
+  }
+
+  function currentScale() {
+    return 1 + 1.23 * state.zoom + state.push;
+  }
+
+  function liveHubScreen() {
+    const s = currentScale();
+    const g = MODELS[state.model].geo;
+    return {
+      x: geo.ox + (geo.hubX - geo.ox) * s,
+      y: geo.oy + (geo.hubY - geo.oy) * s,
+      rimScreenR: g.rimR * geo.k * s,
+    };
+  }
+
+  function applyCamera() {
+    const s = currentScale();
+    const { ox, oy } = geo;
+    world.style.transform = `translate(${ox}px, ${oy}px) scale(${s}) translate(${-ox}px, ${-oy}px)`;
+  }
+
+  function applyTrack(trackEl, els, pos, spacing) {
+    trackEl.style.transform = `translateX(${geo.vw / 2 - pos * spacing}px)`;
+    els.forEach((el, i) => {
+      el.style.left = i * spacing + 'px';
+      const d = Math.min(1, Math.abs(i - pos));
+      el.style.opacity = String(lerp(1, 0.38, d));
+      el.style.transform = `scale(${lerp(1, 0.86, d)})`;
+      el.classList.toggle('cur', Math.abs(i - pos) < 0.45);
+    });
+  }
+
+  function applyModelTicker() {
+    applyTrack(trackModel, tkModelEls, state.tickerModelPos, geo.modelSpacing);
+  }
+
+  function applyColourTicker() {
+    applyTrack(trackColour, tkColourEls, state.tickerColourPos, geo.spacing);
+  }
+
+  function applySlides() {
+    const tx = state.slideDark ? `${state.slideDark}px 0` : '';
+    world.style.translate = tx;
+    ticker.style.translate = tx;
+    wheelCardsEl.style.translate = tx;
+    interiorEl.style.translate = tx;
+    matCardsEl.style.translate = tx;
+    topboxEl.style.transform = state.slideTop ? `translateX(${state.slideTop}px)` : '';
+  }
+
+  function positionPill(pillEl, hdrEl, posIndex) {
+    const tabsEl = hdrEl.querySelector('.tabs');
+    const w = tabsEl.clientWidth / 6;
+    pillEl.style.width = w + 'px';
+    pillEl.style.transform = `translateX(${posIndex * w}px)`;
+  }
+
+  function updateHeaderTabs(stepIdx) {
+    const targetTab = STEP_TO_TAB[stepIdx];
+    darkHdr.querySelectorAll('.tab').forEach((el, idx) => {
+      el.classList.toggle('active', idx === targetTab);
+    });
+    lightHdr.querySelectorAll('.tab').forEach((el, idx) => {
+      el.classList.toggle('active', idx === targetTab);
+    });
+  }
+
+  function crossfadeBrandEl(brandEl, text) {
+    const oldSpan = brandEl.querySelector('.cur');
+    if (oldSpan && oldSpan.textContent === text) return;
+    if (oldSpan) {
+      oldSpan.classList.remove('cur');
+      oldSpan.style.opacity = '0';
+      setTimeout(() => oldSpan.remove(), 320);
+    }
+    const nextSpan = document.createElement('span');
+    nextSpan.className = 'cur';
+    nextSpan.textContent = text;
+    nextSpan.style.opacity = '0';
+    brandEl.appendChild(nextSpan);
+    void nextSpan.offsetWidth;
+    nextSpan.style.opacity = '1';
+  }
+
+  let priceAnimCancel = null;
+  function animateBrandAndPrice(modelIdx) {
+    const mod = MODELS[modelIdx];
+    document.title = `${mod.shortName} \u2014 Configurator`;
+    crossfadeBrandEl(darkBrand, mod.shortName);
+    crossfadeBrandEl(lightBrand, mod.shortName);
+
+    if (priceAnimCancel) priceAnimCancel.cancelled = true;
+    const fromVal = state.displayedPrice;
+    const toVal = mod.priceNum;
+    const start = performance.now();
+    const token = { cancelled: false };
+    priceAnimCancel = token;
+    function stepPrice(now) {
+      if (token.cancelled) return;
+      const raw = clamp((now - start) / 400, 0, 1);
+      const val = lerp(fromVal, toVal, outCubic(raw));
+      state.displayedPrice = val;
+      const formatted = '$ ' + Math.round(val).toLocaleString('en-US');
+      darkPrice.textContent = formatted;
+      lightPrice.textContent = formatted;
+      if (raw < 1) requestAnimationFrame(stepPrice);
+      else state.displayedPrice = toVal;
+    }
+    requestAnimationFrame(stepPrice);
+  }
+
+  function applyFraming(shotEl, fIdx) {
+    if (fIdx === 0) {
+      shotEl.style.transformOrigin = '50% 50%';
+      shotEl.style.transform = 'scale(1)';
+    } else if (fIdx % 2 === 1) {
+      shotEl.style.transformOrigin = '28% 38%';
+      shotEl.style.transform = 'scale(1.55)';
+    } else {
+      shotEl.style.transformOrigin = '72% 62%';
+      shotEl.style.transform = 'scale(1.45)';
+    }
+  }
+
+  function setCardInteractivity(step) {
+    trackModel.style.pointerEvents = step === 0 ? 'auto' : 'none';
+    trackColour.style.pointerEvents = step === 1 ? 'auto' : 'none';
+    ticker.style.pointerEvents = step === 0 || step === 1 ? 'auto' : 'none';
+    wheelCardsEl.style.pointerEvents = step === 2 ? 'auto' : 'none';
+    matCardsEl.style.pointerEvents = step === 3 ? 'auto' : 'none';
+  }
+
+  function renderSummary(fadeInAssets = false) {
+    const m = MODELS[state.model];
+    const p = m.paints[state.paint];
+    const wName = m.wheels[state.wheel];
+    const intItem = m.interiors[state.mat];
+    const assets = modelAssets[state.model];
+    const thUrl = assets.wheels[state.wheel].thumbUrl;
+    const swUrl = assets.swatches[state.mat];
+    const op = fadeInAssets ? '0' : '1';
+
+    specsEl.innerHTML =
+      `<div class="sc wide sc-stack">` +
+        `<div class="sc-lbl">Model</div>` +
+        `<div class="sc-val sc-model">${m.name.startsWith(m.brand.split('-').pop() + ' ') ? m.brand + m.name.slice(m.brand.split('-').pop().length) : m.brand + ' ' + m.name}</div>` +
+      `</div>` +
+      `<div class="sc">` +
+        `<div class="sc-lbl">${m.specs.a[0]}</div>` +
+        `<div class="sc-val">${m.specs.a[1]}</div>` +
+      `</div>` +
+      `<div class="sc">` +
+        `<div class="sc-lbl">${m.specs.b[0]}</div>` +
+        `<div class="sc-val">${m.specs.b[1]}</div>` +
+      `</div>` +
+      `<div class="sc">` +
+        `<div class="sc-lbl">Colour</div>` +
+        `<div class="sc-row">` +
+          `<div class="sc-val">${p.name}</div>` +
+          `<div class="sc-dot sum-fade" style="background:${p.dot};opacity:${op}"></div>` +
+        `</div>` +
+      `</div>` +
+      `<div class="sc">` +
+        `<div class="sc-lbl">Wheels</div>` +
+        `<div class="sc-row">` +
+          `<div class="sc-val">${wName}</div>` +
+          `<img class="sc-wthumb sum-fade" src="${thUrl}" alt="${wName}" style="opacity:${op}">` +
+        `</div>` +
+      `</div>` +
+      `<div class="sc wide">` +
+        `<div style="min-width:0">` +
+          `<div class="sc-lbl">Interior</div>` +
+          `<div class="sc-val">${intItem.name}${intItem.sub ? ' \u2014 ' + intItem.sub : ''}</div>` +
+        `</div>` +
+        `<div class="sc-swatch sum-fade" style="opacity:${op}">` +
+          `<div class="sw-l" style="background-image:url('${swUrl}')"></div>` +
+          `<div class="sw-r" style="background-image:url('${swUrl}')"></div>` +
+        `</div>` +
+      `</div>`;
+
+    topImgs.forEach((img, i) => img.classList.toggle('on', i === state.paint));
+  }
+
+  // Floating arrow cursor (Model & Colours steps)
+  const cursor = {
+    tx: window.innerWidth * 0.65,
+    ty: window.innerHeight * 0.5,
+    x: window.innerWidth * 0.65,
+    y: window.innerHeight * 0.5,
+    angle: 0,
+    vis: 0,
+    ghostMult: 1,
+    hasMoved: false,
+  };
+
+  window.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return;
+    cursor.tx = e.clientX;
+    cursor.ty = e.clientY;
+    if (!cursor.hasMoved) {
+      cursor.x = cursor.tx;
+      cursor.y = cursor.ty;
+      cursor.hasMoved = true;
+    }
+  });
+
+  function tickArrow() {
+    const targetVis = (state.step === 0 || state.step === 1) && !geo.mob && cursor.hasMoved ? 1 : 0;
+    const targetAngle = cursor.tx < geo.vw / 2 ? 180 : 0;
+    cursor.x += (cursor.tx - cursor.x) * 0.22;
+    cursor.y += (cursor.ty - cursor.y) * 0.22;
+    cursor.angle += (targetAngle - cursor.angle) * 0.18;
+    cursor.vis += (targetVis - cursor.vis) * 0.12;
+
+    if (cursor.vis > 0.005) {
+      arrowEl.style.transform = `translate(${cursor.x + 16}px, ${cursor.y + 14}px) rotate(${cursor.angle}deg)`;
+      arrowEl.style.opacity = String(cursor.vis * cursor.ghostMult);
+    } else {
+      arrowEl.style.opacity = '0';
+    }
+    requestAnimationFrame(tickArrow);
+  }
+  requestAnimationFrame(tickArrow);
+
+  // Request queue (1-deep)
+  let running = false;
+  let queued = null;
+  let lastScrollTime = 0;
+
+  function enqueue(req) {
+    if (running) {
+      queued = req;
+      return;
+    }
+    runRequest(req);
+  }
+
+  async function runRequest(req) {
+    running = true;
+    try {
+      await executeRequest(req);
+    } finally {
+      running = false;
+      if (queued) {
+        const next = queued;
+        queued = null;
+        if (next.type === 'scroll') {
+          const wait = Math.max(0, 1100 - (performance.now() - lastScrollTime));
+          if (wait > 0) {
+            setTimeout(() => enqueue(next), wait);
+            return;
+          }
+        }
+        runRequest(next);
+      }
+    }
+  }
+
+  async function executeRequest(req) {
+    const curModel = MODELS[state.model];
+    if (req.type === 'scroll') {
+      lastScrollTime = performance.now();
+      const dir = req.dir;
+      if (state.step === 0) {
+        const idx = clamp(state.model + dir, 0, MODELS.length - 1);
+        if (idx !== state.model) await doModel(idx);
+      } else if (state.step === 1) {
+        const idx = clamp(state.paint + dir, 0, curModel.paints.length - 1);
+        if (idx !== state.paint) await doColour(idx);
+      } else if (state.step === 2) {
+        const idx = clamp(state.wheel + dir, 0, curModel.wheels.length - 1);
+        if (idx !== state.wheel) await doWheel(idx);
+      } else if (state.step === 3) {
+        const idx = clamp(state.mat + dir, 0, curModel.interiors.length - 1);
+        if (idx !== state.mat) await doMaterial(idx);
+      }
+      return;
+    }
+
+    if (req.type === 'model' && state.step === 0) {
+      if (req.index !== state.model) await doModel(req.index);
+    } else if (req.type === 'colour' && state.step === 1) {
+      if (req.index !== state.paint) await doColour(req.index);
+    } else if (req.type === 'wheel' && state.step === 2) {
+      if (req.index !== state.wheel) await doWheel(req.index);
+    } else if (req.type === 'mat' && state.step === 3) {
+      if (req.index !== state.mat) await doMaterial(req.index);
+    } else if (req.type === 'step') {
+      await doStep(req.step);
+    }
+  }
+
+  // Animations
+  async function doModel(newIdx) {
+    const oldIdx = state.model;
+    if (newIdx === oldIdx) return;
+    const fromPos = state.tickerModelPos;
+
+    // Arrow ghost pulse
+    tween(550, (t) => {
+      cursor.ghostMult = 1 - 0.75 * Math.sin(Math.PI * t);
+    }, {
+      delay: 50,
+      onDone: () => { cursor.ghostMult = 1; },
+    });
+
+    // Ticker glide
+    const tickerP = tween(620, (t) => {
+      state.tickerModelPos = lerp(fromPos, newIdx, t);
+      applyModelTicker();
+    }, { ease: tickerEase });
+
+    // Wait for model build if not yet ready, showing 1px accent line under ticker
+    const wasReady = isModelReady(newIdx);
+    if (!wasReady) {
+      showModelProgress(0.05);
+      await Promise.all([
+        tickerP,
+        ensureModelReady(newIdx, (pct) => showModelProgress(pct)),
+      ]);
+      hideModelProgress();
+    }
+
+    // Commit model switch & reset paint, wheel, interior to 0
+    state.model = newIdx;
+    state.paint = 0;
+    state.wheel = 0;
+    state.mat = 0;
+    state.rimAngle = 0;
+    state.framingIdx = 0;
+
+    snapStageToDefaults(newIdx);
+    syncActiveModelDom(newIdx);
+    computeLayout();
+    animateBrandAndPrice(newIdx);
+
+    // Circle reveal (0.53 s, COLOUR_RAD_TABLE, centred on car)
+    const oldStage = modelStages[oldIdx];
+    const newStage = modelStages[newIdx];
+    const maxR = Math.hypot(geo.vw / 2, Math.max(geo.cy, geo.vh - geo.cy));
+
+    const circleP = (async () => {
+      if (wasReady) await waitMs(100);
+      state.zTopStage += 1;
+      newStage.style.zIndex = state.zTopStage;
+      newStage.classList.add('vis');
+      newStage.style.clipPath = `circle(0px at ${geo.vw / 2}px ${geo.cy}px)`;
+
+      await tween(530, (_, raw) => {
+        const sec = raw * 0.53;
+        const tblR = logTableInterp(COLOUR_RAD_TABLE, sec);
+        const r = (tblR / 316) * maxR;
+        newStage.style.clipPath = `circle(${r}px at ${geo.vw / 2}px ${geo.cy}px)`;
+      });
+      newStage.style.clipPath = '';
+      oldStage.classList.remove('vis');
+    })();
+
+    await Promise.all([tickerP, circleP]);
+  }
+
+  async function doColour(newIdx) {
+    const oldIdx = state.paint;
+    state.paint = newIdx;
+    const fromPos = state.tickerColourPos;
+
+    // Arrow ghost pulse
+    tween(550, (t) => {
+      cursor.ghostMult = 1 - 0.75 * Math.sin(Math.PI * t);
+    }, {
+      delay: 50,
+      onDone: () => { cursor.ghostMult = 1; },
+    });
+
+    // Ticker glide
+    const tickerP = tween(620, (t) => {
+      state.tickerColourPos = lerp(fromPos, newIdx, t);
+      applyColourTicker();
+    }, { ease: tickerEase });
+
+    // Circle reveal after 0.1s
+    const layers = modelDom[state.model].paintLayers;
+    const oldLayer = layers[oldIdx];
+    const newLayer = layers[newIdx];
+    const maxR = Math.hypot(geo.vw / 2, Math.max(geo.cy, geo.vh - geo.cy));
+
+    const circleP = (async () => {
+      await waitMs(100);
+      state.zTopPaint += 1;
+      newLayer.style.zIndex = state.zTopPaint;
+      newLayer.classList.add('vis');
+      newLayer.style.clipPath = `circle(0px at ${geo.vw / 2}px ${geo.cy}px)`;
+
+      await tween(530, (_, raw) => {
+        const sec = raw * 0.53;
+        const tblR = logTableInterp(COLOUR_RAD_TABLE, sec);
+        const r = (tblR / 316) * maxR;
+        newLayer.style.clipPath = `circle(${r}px at ${geo.vw / 2}px ${geo.cy}px)`;
+      });
+      newLayer.style.clipPath = '';
+      oldLayer.classList.remove('vis');
+    })();
+
+    await Promise.all([tickerP, circleP]);
+  }
+
+  function setSlotRimAngle(angleDeg) {
+    state.rimAngle = angleDeg;
+    const w = state.wheel;
+    const stacks = modelDom[state.model].slotStacks;
+    stacks.rear[w].rim.style.transform = `rotate(${angleDeg}deg)`;
+    stacks.front[w].rim.style.transform = `rotate(${angleDeg}deg)`;
+  }
+
+  function applyWheelCardSelection(idx) {
+    wcEls.forEach((el, i) => el.classList.toggle('sel', i === idx));
+  }
+
+  function applyMatCardSelection(idx) {
+    mcEls.forEach((el, i) => el.classList.toggle('sel', i === idx));
+  }
+
+  let landingSpinToken = null;
+  function cancelLandingSpin() {
+    if (landingSpinToken) {
+      landingSpinToken.cancelled = true;
+      landingSpinToken = null;
+    }
+  }
+
+  async function doWheel(newIdx) {
+    cancelLandingSpin();
+    const oldIdx = state.wheel;
+    state.wheel = newIdx;
+    applyWheelCardSelection(newIdx);
+
+    const g = MODELS[state.model].geo;
+    const b = (g.rimR * geo.k * currentScale()) / 0.55;
+    const startAngle = state.rimAngle;
+
+    const dom = modelDom[state.model];
+    const oldRear = dom.slotStacks.rear[oldIdx];
+    const oldFront = dom.slotStacks.front[oldIdx];
+    const newRear = dom.slotStacks.rear[newIdx];
+    const newFront = dom.slotStacks.front[newIdx];
+
+    // Prepare new stacks
+    [newRear, newFront].forEach((st) => {
+      st.rs.style.opacity = '0';
+      st.rim.style.transform = 'rotate(210deg)';
+      st.rim.style.filter = `blur(${3.2 * b}px) brightness(0.3)`;
+      st.cal.style.filter = 'brightness(0.3)';
+    });
+
+    // Dip disc pulse at 0.05s for 0.36s
+    const dipP = tween(360, (t) => {
+      const op = 0.85 * Math.sin(Math.PI * t);
+      dom.dipEls.rear.style.opacity = String(op);
+      dom.dipEls.front.style.opacity = String(op);
+    }, {
+      delay: 50,
+      onDone: () => {
+        dom.dipEls.rear.style.opacity = '0';
+        dom.dipEls.front.style.opacity = '0';
+      },
+    });
+
+    // Old rim spins up at 0.12s for 0.22s (1400 deg/s^2)
+    const oldP = tween(220, (_, raw) => {
+      const sec = raw * 0.22;
+      const dAng = 0.5 * 1400 * sec * sec;
+      const blurPx = lerp(0, 3.2 * b, raw);
+      const bri = lerp(1, 0.3, raw);
+      const op = raw > 0.6 ? 1 - (raw - 0.6) / 0.4 : 1;
+      [oldRear, oldFront].forEach((st) => {
+        st.rim.style.transform = `rotate(${startAngle + dAng}deg)`;
+        st.rim.style.filter = `blur(${blurPx}px) brightness(${bri})`;
+        st.rs.style.opacity = String(op);
+      });
+    }, {
+      delay: 120,
+      onDone: () => {
+        [oldRear, oldFront].forEach((st) => {
+          st.rs.style.opacity = '0';
+          st.rim.style.filter = '';
+          st.rim.style.transform = '';
+        });
+      },
+    });
+
+    // New rim decelerates from 210deg to 0deg over 0.3s starting at 0.17s
+    const newP = tween(300, (_, raw) => {
+      const u = 1 - raw;
+      const ang = 210 * u * u;
+      const blurPx = lerp(3.2 * b, 0, raw);
+      const bri = lerp(0.3, 1, raw);
+      const op = raw < 0.25 ? raw / 0.25 : 1;
+      [newRear, newFront].forEach((st) => {
+        st.rim.style.transform = `rotate(${ang}deg)`;
+        st.rim.style.filter = `blur(${blurPx}px) brightness(${bri})`;
+        st.cal.style.filter = `brightness(${bri})`;
+        st.rs.style.opacity = String(op);
+      });
+    }, {
+      delay: 170,
+      onDone: () => {
+        state.rimAngle = 0;
+        [newRear, newFront].forEach((st) => {
+          st.rim.style.transform = 'rotate(0deg)';
+          st.rim.style.filter = '';
+          st.cal.style.filter = '';
+          st.rs.style.opacity = '1';
+        });
+      },
+    });
+
+    await Promise.all([dipP, oldP, newP]);
+  }
+
+  async function doMaterial(newIdx) {
+    const oldIdx = state.mat;
+    state.mat = newIdx;
+    applyMatCardSelection(newIdx);
+
+    // At 0.13s hard-cut all shots to next close-up framing
+    await waitMs(130);
+    state.framingIdx += 1;
+    shotEls.forEach((sh) => applyFraming(sh, state.framingIdx));
+
+    // Wait remaining 0.23s until 0.36s
+    await waitMs(230);
+
+    const oldShot = shotEls[oldIdx];
+    const newShot = shotEls[newIdx];
+    state.zTopShot += 1;
+    newShot.style.zIndex = state.zTopShot;
+    newShot.classList.add('vis');
+    const cx = geo.vw / 2;
+    const cy = geo.vh / 2;
+    const halfDiag = Math.hypot(geo.vw, geo.vh) / 2;
+    newShot.style.clipPath = `circle(0px at ${cx}px ${cy}px)`;
+
+    await tween(990, (_, raw) => {
+      const sec = raw * 0.99;
+      const tblR = logTableInterp(MAT_RAD_TABLE, sec);
+      const r = (tblR / 316) * halfDiag;
+      newShot.style.clipPath = `circle(${r}px at ${cx}px ${cy}px)`;
+    });
+
+    newShot.style.clipPath = '';
+    oldShot.classList.remove('vis');
+  }
+
+  function animatePill(pillEl, hdrEl, targetIdx, duration = 600, delay = 0) {
+    const startIdx = hdrEl === darkHdr ? state.pillDarkPos : state.pillLightPos;
+    return tween(duration, (t) => {
+      const p = lerp(startIdx, targetIdx, t);
+      if (hdrEl === darkHdr) state.pillDarkPos = p;
+      else state.pillLightPos = p;
+      positionPill(pillEl, hdrEl, p);
+    }, { delay, ease: outCubic });
+  }
+
+  function fadeWheelCards(show, staggers) {
+    return Promise.all(
+      wcEls.map((el, i) => {
+        const from = parseFloat(el.style.opacity || '0');
+        const to = show ? 1 : 0;
+        return tween(500, (t) => {
+          el.style.opacity = String(lerp(from, to, t));
+        }, { delay: staggers[i], ease: outCubic });
+      })
+    );
+  }
+
+  function fadeMatCards(show, reverse = false) {
+    return Promise.all(
+      mcEls.map((el, i) => {
+        const from = parseFloat(el.style.opacity || '0');
+        const to = show ? 1 : 0;
+        const idx = reverse ? mcEls.length - 1 - i : i;
+        return tween(200, (t) => {
+          el.style.opacity = String(lerp(from, to, t));
+        }, { delay: show ? 500 + idx * 75 : idx * 50, ease: outCubic });
+      })
+    );
+  }
+
+  // Step transitions (0 Model, 1 Colours, 2 Wheels, 3 Interior, 4 Finish)
+  async function doStep(target) {
+    const cur = state.step;
+    if (target === cur) return;
+
+    // From Finish back to 0..3
+    if (cur === 4 && target < 4) {
+      await finishToDark(target);
+      return;
+    }
+
+    // To Finish from any dark step
+    if (target === 4) {
+      await darkToFinish();
+      return;
+    }
+
+    // Model <-> Colours (0.6 s ticker crossfade, no camera move)
+    if (cur === 0 && target === 1) {
+      await modelToColours();
+      return;
+    }
+    if (cur === 1 && target === 0) {
+      await coloursToModel();
+      return;
+    }
+
+    // Direct jump 0/1 -> 3 or 3 -> 0/1 chains through 2 (Wheels)
+    if (cur <= 1 && target === 3) {
+      await tickerToWheels(false, cur);
+      await wheelsToInterior();
+      return;
+    }
+    if (cur === 3 && target <= 1) {
+      await interiorToWheels(false);
+      await wheelsToTicker(target);
+      return;
+    }
+
+    if (cur <= 1 && target === 2) {
+      await tickerToWheels(true, cur);
+    } else if (cur === 2 && target <= 1) {
+      await wheelsToTicker(target);
+    } else if (cur === 2 && target === 3) {
+      await wheelsToInterior();
+    } else if (cur === 3 && target === 2) {
+      await interiorToWheels(true);
+    }
+  }
+
+  async function modelToColours() {
+    setCardInteractivity(-1);
+    updateHeaderTabs(1);
+    const pillP = animatePill(darkPill, darkHdr, 2, 600, 0);
+    const fadeP = tween(600, (t) => {
+      trackModel.style.opacity = String(1 - t);
+      trackColour.style.opacity = String(t);
+    });
+    await Promise.all([pillP, fadeP]);
+    state.step = 1;
+    setCardInteractivity(1);
+  }
+
+  async function coloursToModel() {
+    setCardInteractivity(-1);
+    updateHeaderTabs(0);
+    const pillP = animatePill(darkPill, darkHdr, 0, 600, 0);
+    const fadeP = tween(600, (t) => {
+      trackColour.style.opacity = String(1 - t);
+      trackModel.style.opacity = String(t);
+    });
+    await Promise.all([pillP, fadeP]);
+    state.step = 0;
+    setCardInteractivity(0);
+  }
+
+  async function tickerToWheels(withLandingSpin = true, fromStep = 1) {
+    setCardInteractivity(-1);
+    updateHeaderTabs(2);
+    const activeTrack = fromStep === 0 ? trackModel : trackColour;
+    const pillP = animatePill(darkPill, darkHdr, 3, 600, 0);
+    const tickerP = tween(600, (t) => {
+      ticker.style.opacity = String(1 - t);
+    });
+    const zoomP = tween(1250, (t) => {
+      state.zoom = t;
+      applyCamera();
+    }, { delay: 600, ease: inOutQuart });
+    const cardsP = fadeWheelCards(true, [710, 810, 880]);
+
+    if (withLandingSpin) {
+      cancelLandingSpin();
+      const token = { cancelled: false };
+      landingSpinToken = token;
+      tween(3200, (_, raw) => {
+        if (token.cancelled) return;
+        const sec = raw * 3.2;
+        const ang =
+          sec < 0.3
+            ? (95 * sec * sec) / 0.6
+            : 14.25 + 95 * (sec - 0.3) - (95 * (sec - 0.3) * (sec - 0.3)) / 5.8;
+        setSlotRimAngle(-ang);
+      }, { delay: 1580, onDone: () => { if (landingSpinToken === token) landingSpinToken = null; } });
+    }
+
+    await Promise.all([pillP, tickerP, zoomP, cardsP]);
+    activeTrack.style.opacity = '1';
+    state.step = 2;
+    setCardInteractivity(2);
+  }
+
+  async function wheelsToTicker(targetStep = 1) {
+    cancelLandingSpin();
+    setCardInteractivity(-1);
+    updateHeaderTabs(targetStep);
+    trackModel.style.opacity = targetStep === 0 ? '1' : '0';
+    trackColour.style.opacity = targetStep === 1 ? '1' : '0';
+    const pillP = animatePill(darkPill, darkHdr, STEP_TO_TAB[targetStep], 600, 0);
+    const cardsP = fadeWheelCards(false, [200, 130, 0]);
+    const startZ = state.zoom;
+    const zoomP = tween(1250, (t) => {
+      state.zoom = lerp(startZ, 0, t);
+      applyCamera();
+    }, { delay: 250, ease: inOutQuart });
+    await Promise.all([pillP, cardsP, zoomP]);
+    await tween(600, (t) => {
+      ticker.style.opacity = String(t);
+    });
+    state.step = targetStep;
+    setCardInteractivity(targetStep);
+  }
+
+  async function wheelsToInterior() {
+    cancelLandingSpin();
+    setCardInteractivity(-1);
+    updateHeaderTabs(3);
+    state.framingIdx = 0;
+    shotEls.forEach((sh, i) => {
+      applyFraming(sh, 0);
+      sh.classList.toggle('vis', i === state.mat);
+      sh.style.zIndex = i === state.mat ? 2 : 1;
+      sh.style.clipPath = '';
+    });
+
+    const cardsP = fadeWheelCards(false, [0, 130, 200]);
+    const pillP = animatePill(darkPill, darkHdr, 4, 600, 100);
+    const pushP = tween(1300, (t) => {
+      state.push = lerp(0, 0.22, t);
+      applyCamera();
+    }, { ease: outCubic });
+
+    const discP = (async () => {
+      await waitMs(420);
+      const maxDiag = 1.2 * Math.hypot(geo.vw, geo.vh);
+      await tween(650, (_, raw) => {
+        const sec = raw * 0.65;
+        const val = logTableInterp(INTERIOR_RAD_TABLE, sec);
+        const { x, y, rimScreenR } = liveHubScreen();
+        const r = Math.min(maxDiag, (val / 25) * rimScreenR);
+        const fScale = Math.pow(Math.max(1, 330 / val), 0.45);
+        interiorEl.style.clipPath = `circle(${r}px at ${x}px ${y}px)`;
+        frameEl.style.transform = `translate(${x}px, ${y}px) scale(${fScale}) translate(${-x}px, ${-y}px)`;
+      });
+      interiorEl.style.clipPath = 'none';
+      await tween(200, (t) => {
+        const fScale = lerp(1.02, 1, t);
+        const { x, y } = liveHubScreen();
+        frameEl.style.transform = `translate(${x}px, ${y}px) scale(${fScale}) translate(${-x}px, ${-y}px)`;
+      }, {
+        ease: outCubic,
+        onDone: () => {
+          frameEl.style.transform = '';
+        },
+      });
+    })();
+
+    const matP = fadeMatCards(true, false);
+
+    await Promise.all([cardsP, pillP, pushP, discP, matP]);
+    state.step = 3;
+    setCardInteractivity(3);
+  }
+
+  async function interiorToWheels(showCards = true) {
+    setCardInteractivity(-1);
+    updateHeaderTabs(2);
+    const pillP = animatePill(darkPill, darkHdr, 3, 600, 0);
+    const matP = fadeMatCards(false, true);
+
+    const discP = (async () => {
+      const maxDiag = 1.2 * Math.hypot(geo.vw, geo.vh);
+      await tween(650, (_, raw) => {
+        const inv = 1 - raw;
+        const sec = inv * 0.65;
+        const val = logTableInterp(INTERIOR_RAD_TABLE, sec);
+        const { x, y, rimScreenR } = liveHubScreen();
+        let r = Math.min(maxDiag, (val / 25) * rimScreenR);
+        if (raw > 0.85) {
+          r *= 1 - (raw - 0.85) / 0.15;
+        }
+        const fScale = Math.pow(Math.max(1, 330 / val), 0.45);
+        interiorEl.style.clipPath = `circle(${Math.max(0, r)}px at ${x}px ${y}px)`;
+        frameEl.style.transform = `translate(${x}px, ${y}px) scale(${fScale}) translate(${-x}px, ${-y}px)`;
+      });
+      interiorEl.style.clipPath = 'circle(0px at 50% 50%)';
+      frameEl.style.transform = '';
+    })();
+
+    const startPush = state.push;
+    const pushP = tween(1100, (t) => {
+      state.push = lerp(startPush, 0, t);
+      applyCamera();
+    }, { delay: 300, ease: inOutCubic });
+
+    const cardsP = showCards ? fadeWheelCards(true, [350, 450, 520]) : Promise.resolve();
+
+    await Promise.all([pillP, matP, discP, pushP, cardsP]);
+    state.step = 2;
+    if (showCards) setCardInteractivity(2);
+  }
+
+  async function darkToFinish() {
+    setCardInteractivity(-1);
+    renderSummary(true);
+    updateHeaderTabs(4);
+
+    // Sync both pills
+    state.pillLightPos = STEP_TO_TAB[state.step];
+    positionPill(lightPill, lightHdr, state.pillLightPos);
+    lightEl.classList.add('active');
+
+    const pillDarkP = animatePill(darkPill, darkHdr, 5, 600, 50);
+    const pillLightP = animatePill(lightPill, lightHdr, 5, 600, 50);
+
+    const wipeP = tween(1400, (t) => {
+      const pct = lerp(100, 0, t);
+      lightEl.style.clipPath = `inset(0 0 0 ${pct}%)`;
+    }, { ease: wipeEase });
+
+    const slideP = tween(1800, (t) => {
+      state.slideTop = lerp(-geo.slideDist, 0, t);
+      applySlides();
+    }, { ease: outCubic });
+
+    const fadeP = tween(300, (t) => {
+      specsEl.querySelectorAll('.sum-fade').forEach((el) => {
+        el.style.opacity = String(t);
+      });
+    }, { delay: 450 });
+
+    await Promise.all([pillDarkP, pillLightP, wipeP, slideP, fadeP]);
+    lightEl.style.clipPath = 'inset(0 0 0 0)';
+    await waitMs(400);
+    state.step = 4;
+  }
+
+  function snapDarkToStep(target) {
+    state.zoom = target >= 2 ? 1 : 0;
+    state.push = target === 3 ? 0.22 : 0;
+    applyCamera();
+
+    ticker.style.opacity = target <= 1 ? '1' : '0';
+    trackModel.style.opacity = target === 0 ? '1' : '0';
+    trackColour.style.opacity = target === 1 ? '1' : '0';
+    wcEls.forEach((el) => { el.style.opacity = target === 2 ? '1' : '0'; });
+    mcEls.forEach((el) => { el.style.opacity = target === 3 ? '1' : '0'; });
+
+    if (target === 3) {
+      interiorEl.style.clipPath = 'none';
+      frameEl.style.transform = '';
+      state.framingIdx = 0;
+      shotEls.forEach((sh, i) => {
+        applyFraming(sh, 0);
+        sh.classList.toggle('vis', i === state.mat);
+        sh.style.zIndex = i === state.mat ? 2 : 1;
+        sh.style.clipPath = '';
+      });
+    } else {
+      interiorEl.style.clipPath = 'circle(0px at 50% 50%)';
+      frameEl.style.transform = '';
+    }
+
+    state.pillDarkPos = STEP_TO_TAB[target];
+    positionPill(darkPill, darkHdr, state.pillDarkPos);
+  }
+
+  async function finishToDark(target) {
+    snapDarkToStep(target);
+    updateHeaderTabs(target);
+
+    const pillLightP = animatePill(lightPill, lightHdr, STEP_TO_TAB[target], 600, 50);
+
+    const wipeP = tween(1400, (t) => {
+      const pct = lerp(0, 100, t);
+      lightEl.style.clipPath = `inset(0 ${pct}% 0 0)`;
+    }, { ease: wipeEase });
+
+    const slideP = tween(1800, (t) => {
+      state.slideDark = lerp(geo.slideDist, 0, t);
+      applySlides();
+    }, { ease: outCubic });
+
+    await Promise.all([pillLightP, wipeP, slideP]);
+    lightEl.classList.remove('active');
+    lightEl.style.clipPath = 'inset(0 0 0 100%)';
+    state.slideDark = 0;
+    applySlides();
+    state.step = target;
+    setCardInteractivity(target);
+  }
+
+  // Event bindings
+  darkHdr.querySelectorAll('.tab[data-step]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      enqueue({ type: 'step', step: Number(btn.dataset.step) });
+    });
+  });
+
+  lightHdr.querySelectorAll('.tab[data-step]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      enqueue({ type: 'step', step: Number(btn.dataset.step) });
+    });
+  });
+
+  nextBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const next = Math.min(4, state.step + 1);
+    if (next !== state.step) enqueue({ type: 'step', step: next });
+  });
+
+  checkoutBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    checkoutBtn.style.opacity = '0.75';
+    setTimeout(() => { checkoutBtn.style.opacity = ''; }, 180);
+  });
+
+  // Dark stage click in Model or Colours step
+  darkEl.addEventListener('click', (e) => {
+    if (state.step !== 0 && state.step !== 1) return;
+    if (e.target.closest('header, #ticker, button')) return;
+    const dir = e.clientX < geo.vw / 2 ? -1 : 1;
+    if (state.step === 0) {
+      const idx = clamp(state.model + dir, 0, MODELS.length - 1);
+      if (idx !== state.model) enqueue({ type: 'model', index: idx });
+    } else {
+      const idx = clamp(state.paint + dir, 0, MODELS[state.model].paints.length - 1);
+      if (idx !== state.paint) enqueue({ type: 'colour', index: idx });
+    }
+  });
+
+  // Wheel gesture detection
+  let lastWheelTs = 0;
+  let gestureStartTs = 0;
+  let lastWheelDir = 0;
+  let lastWheelAbs = 0;
+  let gestureFired = false;
+
+  window.addEventListener('wheel', (e) => {
+    // Allow native scrolling on Finish for tablet/mobile
+    if (state.step === 4 && geo.tab) return;
+    e.preventDefault();
+    if (state.step === 4) return;
+
+    const now = performance.now();
+    const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+    const abs = Math.abs(delta);
+    if (abs < 1) return;
+    const dir = delta > 0 ? 1 : -1;
+
+    const quiet = now - lastWheelTs > 180;
+    const dirChanged = dir !== lastWheelDir;
+    const strongPush = abs >= 12 && abs >= lastWheelAbs * 1.6 && now - gestureStartTs >= 250;
+
+    if (quiet || dirChanged || strongPush) {
+      gestureStartTs = now;
+      gestureFired = false;
+    }
+    lastWheelTs = now;
+    lastWheelDir = dir;
+    lastWheelAbs = abs;
+
+    if (!gestureFired) {
+      gestureFired = true;
+      const sinceLast = now - lastScrollTime;
+      if (!running && sinceLast >= 1100) {
+        enqueue({ type: 'scroll', dir });
+      } else if (running) {
+        queued = { type: 'scroll', dir };
+      } else {
+        const wait = 1100 - sinceLast;
+        queued = { type: 'scroll', dir };
+        if (!running) {
+          running = true;
+          setTimeout(() => {
+            running = false;
+            const n = queued;
+            queued = null;
+            if (n) enqueue(n);
+          }, wait);
+        }
+      }
+    }
+  }, { passive: false });
+
+  // Touch swipe detection
+  let touchStartX = 0;
+  let touchStartY = 0;
+  let touchTracking = false;
+
+  window.addEventListener('touchstart', (e) => {
+    if (state.step === 4 && geo.tab) return;
+    if (e.touches.length !== 1) return;
+    if (e.target.closest('#matCards')) return;
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+    touchTracking = true;
+  }, { passive: true });
+
+  window.addEventListener('touchend', (e) => {
+    if (!touchTracking) return;
+    touchTracking = false;
+    if (state.step === 4) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touchStartX;
+    const dy = t.clientY - touchStartY;
+    if (Math.abs(dy) >= 50 && Math.abs(dy) > 1.2 * Math.abs(dx)) {
+      const dir = dy < 0 ? 1 : -1;
+      enqueue({ type: 'scroll', dir });
+    } else if ((state.step === 0 || state.step === 1) && Math.abs(dx) >= 50 && Math.abs(dx) > 1.2 * Math.abs(dy)) {
+      const dir = dx < 0 ? 1 : -1;
+      enqueue({ type: 'scroll', dir });
+    }
+  }, { passive: true });
+
+  // Keyboard navigation
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') {
+      if (state.step < 4) {
+        e.preventDefault();
+        enqueue({ type: 'scroll', dir: 1 });
+      }
+    } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+      if (state.step < 4) {
+        e.preventDefault();
+        enqueue({ type: 'scroll', dir: -1 });
+      }
+    } else if (e.key === 'ArrowLeft' && (state.step === 0 || state.step === 1)) {
+      e.preventDefault();
+      enqueue({ type: 'scroll', dir: -1 });
+    } else if (e.key === 'ArrowRight' && (state.step === 0 || state.step === 1)) {
+      e.preventDefault();
+      enqueue({ type: 'scroll', dir: 1 });
+    }
+  });
+
+  window.addEventListener('resize', computeLayout);
+
+  // Boot & asset build (waits only for model 0, then builds others in idle time)
+  async function boot() {
+    buildShellDom();
+    computeLayout();
+    setCardInteractivity(0);
+
+    await Promise.all([
+      ensureModelReady(0),
+      document.fonts.ready,
+    ]);
+
+    syncActiveModelDom(0);
+    computeLayout();
+    app.classList.add('ready');
+
+    scheduleBackgroundBuilds();
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>

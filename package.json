@@ -1,0 +1,25 @@
+{
+  "name": "mavericks-configurator",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Full-stack multi-model car configurator (React + Node.js + PostgreSQL)",
+  "scripts": {
+    "install:all": "npm install && npm --prefix server install && npm --prefix client install",
+    "dev": "concurrently -n API,WEB -c cyan,magenta \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "build": "npm --prefix client run build && node scripts/copy-assets.mjs",
+    "start": "npm --prefix server start",
+    "db:up": "docker compose up -d",
+    "db:seed": "npm --prefix server run db:seed"
+  },
+  "dependencies": {
+    "@vercel/functions": "^3.9.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "pg": "^8.13.1"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

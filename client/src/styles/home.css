@@ -1,0 +1,1049 @@
+/* =========================================================
+   MAVERICKS ATELIER — Editorial Luxury Home Page
+   ========================================================= */
+
+.home-root {
+  min-height: 100vh;
+  background: #f3f0ec;
+  color: #1c1817;
+  overflow-x: hidden;
+  transition: background .4s ease, color .4s ease;
+}
+
+.home-root.theme-dark {
+  background: #070505;
+  color: #fff;
+}
+
+/* Sticky Editorial Nav — Centered Luxury Agency Wordmark */
+.home-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 88px;
+  padding: 0 52px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 24px;
+  z-index: 40;
+  background: rgba(7, 5, 5, 0.82);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(200, 169, 126, 0.14);
+  transition: background .35s ease, border-color .35s ease;
+}
+
+.home-nav.nav-light {
+  background: rgba(243, 240, 236, 0.92);
+  border-bottom: 1px solid #dfd8d2;
+}
+
+.home-nav.nav-light .home-wordmark-main {
+  background: linear-gradient(180deg, #1a1615 0%, #3a302b 65%, #8c6d46 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.home-nav.nav-light .home-wordmark-sub {
+  color: #8c6d46;
+}
+
+.home-nav.nav-light .home-nav-link {
+  color: #6e6461;
+}
+
+.home-nav.nav-light .home-nav-link:hover,
+.home-nav.nav-light .home-nav-link.active {
+  color: #1a1615;
+}
+
+.home-nav.nav-light .home-ghost-btn,
+.home-nav.nav-light .home-theme-btn {
+  border-color: #d6cec8;
+  color: #342c2c;
+}
+
+.home-nav.nav-light .home-ghost-btn:hover,
+.home-nav.nav-light .home-theme-btn:hover {
+  border-color: #9e938d;
+  color: #121010;
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.home-theme-btn {
+  width: 40px;
+  height: 40px;
+  border: 1px solid #2e2828;
+  color: #d6cecb;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color .25s ease, color .25s ease, background .25s ease;
+}
+
+.home-theme-btn:hover {
+  border-color: #6e6461;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.home-wordmark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  justify-self: center;
+  text-align: center;
+}
+
+.home-wordmark-main {
+  font-family: 'Cinzel', 'Cormorant Garamond', Georgia, serif;
+  font-size: 23px;
+  font-weight: 500;
+  letter-spacing: .34em;
+  padding-left: .34em;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, #fffdf9 0%, #e5d5be 62%, #c8a97e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  line-height: 1;
+}
+
+.home-wordmark-sub {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 10px;
+  font-weight: 400;
+  font-style: italic;
+  letter-spacing: .28em;
+  padding-left: .28em;
+  text-transform: uppercase;
+  color: #b89f7d;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.home-wordmark-sub::before,
+.home-wordmark-sub::after {
+  content: '';
+  width: 16px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(200, 169, 126, 0.65), transparent);
+}
+
+.home-nav-links {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  gap: 28px;
+}
+
+.home-nav-link {
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #a89c9c;
+  cursor: pointer;
+  transition: color .25s ease;
+}
+
+.home-nav-link:hover,
+.home-nav-link.active {
+  color: #fff;
+}
+
+.home-nav-actions {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: 14px;
+}
+
+.home-ghost-btn {
+  height: 40px;
+  padding: 0 18px;
+  border: 1px solid #2e2828;
+  color: #d6cecb;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: border-color .25s ease, color .25s ease, background .25s ease;
+}
+
+.home-ghost-btn:hover {
+  border-color: #6e6461;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.home-badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.home-cta-btn {
+  height: 40px;
+  padding: 0 24px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: opacity .25s ease, transform .25s ease;
+}
+
+.home-cta-btn:hover {
+  opacity: .84;
+}
+
+.home-cta-btn.outline {
+  background: transparent;
+  color: var(--accent);
+}
+
+.home-cta-btn.outline:hover {
+  background: var(--accent);
+  color: #fff;
+  opacity: 1;
+}
+
+/* =========================================================
+   Hero Architectural 3-Car Showroom
+   ========================================================= */
+.hero-showroom {
+  position: relative;
+  min-height: 100vh;
+  padding: 132px 52px 38px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  background: #070505;
+}
+
+.hero-showroom-bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center 62%;
+  background-repeat: no-repeat;
+  z-index: 0;
+  transform: scale(1.01);
+}
+
+.hero-showroom-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(to bottom, rgba(7, 5, 5, 0.72) 0%, rgba(7, 5, 5, 0.22) 34%, rgba(7, 5, 5, 0.04) 64%, rgba(7, 5, 5, 0.56) 100%),
+    linear-gradient(108deg, rgba(7, 5, 5, 0.72) 0%, rgba(7, 5, 5, 0.36) 44%, rgba(7, 5, 5, 0) 68%);
+}
+
+.hero-showroom-content {
+  position: relative;
+  z-index: 2;
+  max-width: 660px;
+  margin-top: 22px;
+}
+
+.hero-showroom-kicker {
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: rgba(235, 226, 215, 0.78);
+  margin-bottom: 14px;
+}
+
+.hero-showroom-title {
+  font-family: 'Cinzel', 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(32px, 4.1vw, 56px);
+  font-weight: 500;
+  letter-spacing: .06em;
+  line-height: 1.08;
+  color: #fff;
+  text-shadow: 0 4px 28px rgba(0, 0, 0, 0.45);
+}
+
+.hero-showroom-sub {
+  margin-top: 14px;
+  font-size: 15px;
+  font-weight: 300;
+  line-height: 1.55;
+  color: rgba(232, 226, 224, 0.84);
+  max-width: 520px;
+}
+
+.hero-showroom-btns {
+  margin-top: 26px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.hero-glass-btn {
+  height: 42px;
+  padding: 0 22px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(14, 12, 12, 0.48);
+  backdrop-filter: blur(8px);
+  color: #f4efec;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background .25s ease, border-color .25s ease, color .25s ease;
+}
+
+.hero-glass-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.6);
+  color: #fff;
+}
+
+.hero-glass-btn.primary {
+  border-color: rgba(200, 169, 126, 0.55);
+  background: rgba(20, 16, 14, 0.62);
+}
+
+.hero-glass-btn.primary:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.hero-showroom-footer {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 20px;
+}
+
+.hero-pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hero-pager-num {
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: .1em;
+  color: rgba(255, 255, 255, 0.42);
+  cursor: pointer;
+  transition: color .25s ease;
+}
+
+.hero-pager-num:hover,
+.hero-pager-num.active {
+  color: #fff;
+  font-weight: 500;
+}
+
+.hero-pager-slash {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.28);
+}
+
+.hero-arrows {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hero-arrow-btn {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.65);
+  cursor: pointer;
+  transition: color .2s ease, transform .2s ease;
+}
+
+.hero-arrow-btn:hover {
+  color: #fff;
+  transform: scale(1.1);
+}
+
+/* =========================================================
+   Section 2 — The Lineup (Warm Alabaster Gallery by default)
+   ========================================================= */
+.lineup-sec {
+  padding: 112px 52px;
+  background: #f3f0ec;
+  color: #1c1817;
+  border-top: 1px solid #dfd8d2;
+  transition: background .4s ease, color .4s ease;
+}
+
+.theme-dark .lineup-sec {
+  background: #0a0808;
+  color: #fff;
+  border-top-color: #1b1717;
+}
+
+.sec-hdr {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 52px;
+}
+
+.sec-eyebrow {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+
+.sec-title {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(32px, 3.6vw, 48px);
+  font-weight: 400;
+  letter-spacing: -.01em;
+  line-height: 1.08;
+}
+
+.sec-desc {
+  max-width: 400px;
+  font-size: 13px;
+  font-weight: 300;
+  line-height: 1.65;
+  color: #6e6461;
+}
+
+.theme-dark .sec-desc {
+  color: #a89c9c;
+}
+
+.lineup-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+.car-card {
+  background: #faf8f5;
+  border: 1px solid #dfd8d2;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: border-color .3s ease, transform .35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow .35s ease;
+}
+
+.car-card:hover {
+  border-color: #bfb5ae;
+  transform: translateY(-4px);
+  box-shadow: 0 22px 44px rgba(28, 24, 23, 0.08);
+}
+
+.theme-dark .car-card {
+  background: #110e0e;
+  border-color: #241f1f;
+}
+
+.theme-dark .car-card:hover {
+  border-color: #463c3c;
+  box-shadow: 0 22px 44px rgba(0, 0, 0, 0.4);
+}
+
+.car-card-media {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background .5s ease;
+}
+
+.car-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mix-blend-mode: screen;
+  filter: contrast(1.08) brightness(0.95);
+  transform: scale(1.04);
+  transition: transform .6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.car-card:hover .car-card-media img {
+  transform: scale(1.1);
+}
+
+.car-card-idx {
+  position: absolute;
+  top: 16px;
+  left: 18px;
+  font-size: 11px;
+  font-weight: 300;
+  letter-spacing: .16em;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.car-card-body {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  flex: 1;
+}
+
+.car-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.car-card-brand {
+  font-size: 10px;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: #8c827f;
+}
+
+.car-card-name {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 25px;
+  font-weight: 500;
+  color: #1c1817;
+  margin-top: 2px;
+  line-height: 1.15;
+}
+
+.theme-dark .car-card-name {
+  color: #fff;
+}
+
+.car-card-price {
+  font-size: 16px;
+  font-weight: 400;
+  color: #342c2c;
+  white-space: nowrap;
+}
+
+.theme-dark .car-card-price {
+  color: #e8e2e0;
+}
+
+.car-card-swatches {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.swatch-dots {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.swatch-dot-btn {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.swatch-dot-btn:hover {
+  transform: scale(1.15);
+}
+
+.swatch-dot-btn.active {
+  box-shadow: 0 0 0 2px #faf8f5, 0 0 0 3.5px #1c1817;
+}
+
+.theme-dark .swatch-dot-btn.active {
+  box-shadow: 0 0 0 2px #110e0e, 0 0 0 3.5px #fff;
+}
+
+.swatch-active-name {
+  font-size: 11px;
+  font-weight: 400;
+  color: #6e6461;
+}
+
+.theme-dark .swatch-active-name {
+  color: #a89c9c;
+}
+
+.car-card-specs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid #e6dfd9;
+  border-bottom: 1px solid #e6dfd9;
+}
+
+.theme-dark .car-card-specs {
+  border-top-color: #221d1d;
+  border-bottom-color: #221d1d;
+}
+
+.ccs-lbl {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: .14em;
+  color: #8c827f;
+}
+
+.ccs-val {
+  font-size: 14px;
+  font-weight: 500;
+  color: #1c1817;
+  margin-top: 4px;
+}
+
+.theme-dark .ccs-val {
+  color: #fff;
+}
+
+.car-card-btn {
+  margin-top: auto;
+  height: 44px;
+  width: 100%;
+  border: 1px solid #1c1817;
+  background: #1c1817;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: background .25s ease, border-color .25s ease, color .25s ease;
+}
+
+.theme-dark .car-card-btn {
+  background: transparent;
+  border-color: #352e2e;
+}
+
+.car-card-btn:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+/* =========================================================
+   Section 3 — Warm Travertine Atelier & Comparison Band
+   ========================================================= */
+.craft-sec {
+  padding: 112px 52px;
+  background: #eae5df;
+  color: var(--ltext);
+  border-top: 1px solid #dcd5ce;
+}
+
+.theme-dark .craft-sec {
+  background: var(--light);
+  border-top-color: #dcd5d1;
+}
+
+.craft-sec .sec-desc {
+  color: #6e6461;
+}
+
+.craft-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 56px;
+  align-items: center;
+}
+
+.craft-visual {
+  position: relative;
+  background: #ebe7e3;
+  border: 1px solid var(--lline);
+  padding: 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.craft-top-img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  display: block;
+  -webkit-mask-image: radial-gradient(closest-side, #000 88%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 88%, transparent 100%);
+}
+
+.craft-tabs {
+  display: flex;
+  gap: 8px;
+}
+
+.craft-tab {
+  flex: 1;
+  height: 38px;
+  background: var(--lbar);
+  color: #6e6461;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: .06em;
+  cursor: pointer;
+  transition: background .25s ease, color .25s ease;
+}
+
+.craft-tab.active {
+  background: #121010;
+  color: #fff;
+}
+
+.craft-steps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.craft-step-card {
+  background: var(--lcard);
+  border: 1px solid var(--lline);
+  padding: 20px;
+}
+
+.csc-num {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: .16em;
+  color: var(--accent);
+}
+
+.csc-title {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ltext);
+  margin-top: 8px;
+}
+
+.csc-desc {
+  font-size: 12px;
+  font-weight: 300;
+  line-height: 1.6;
+  color: #6e6461;
+  margin-top: 6px;
+}
+
+.compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--lcard);
+  border: 1px solid var(--lline);
+  margin-bottom: 28px;
+}
+
+.compare-table th,
+.compare-table td {
+  padding: 13px 16px;
+  text-align: left;
+  font-size: 12px;
+  border-bottom: 1px solid var(--lline);
+}
+
+.compare-table th {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: .14em;
+  color: #8c827f;
+  font-weight: 500;
+}
+
+.compare-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.compare-table tr.hl td {
+  background: rgba(196, 42, 42, 0.05);
+  font-weight: 500;
+}
+
+/* =========================================================
+   Footer
+   ========================================================= */
+.home-footer {
+  padding: 40px 52px;
+  background: #f3f0ec;
+  border-top: 1px solid #dfd8d2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.theme-dark .home-footer {
+  background: #070505;
+  border-top-color: #1b1717;
+}
+
+.home-disclaimer {
+  font-size: 11px;
+  font-weight: 300;
+  color: #6e6461;
+}
+
+.home-stack-pill {
+  font-size: 10px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: #8c827f;
+}
+
+/* =========================================================
+   My Garage / Saved Builds & Orders Drawer
+   ========================================================= */
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(7, 5, 5, 0.7);
+  backdrop-filter: blur(6px);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.drawer-panel {
+  width: min(440px, 100vw);
+  height: 100%;
+  background: #110e0e;
+  border-left: 1px solid #272121;
+  padding: 32px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  overflow-y: auto;
+}
+
+.drawer-hdr {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.drawer-title {
+  font-size: 20px;
+  font-weight: 400;
+  margin-top: 4px;
+}
+
+.drawer-section-lbl {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: #8c827f;
+  margin-bottom: 10px;
+}
+
+.resume-form {
+  display: flex;
+  gap: 8px;
+}
+
+.resume-input {
+  flex: 1;
+  height: 40px;
+  padding: 0 12px;
+  background: #1a1515;
+  border: 1px solid #2e2828;
+  color: #fff;
+  font-family: inherit;
+  font-size: 12px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  outline: none;
+}
+
+.resume-input:focus {
+  border-color: var(--accent);
+}
+
+.order-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.order-item {
+  background: #181313;
+  border: 1px solid #2a2424;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.order-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.order-item-code {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: .1em;
+  color: var(--accent);
+}
+
+.order-item-price {
+  font-size: 13px;
+  font-weight: 400;
+  color: #fff;
+}
+
+.order-item-name {
+  font-size: 15px;
+  font-weight: 400;
+  color: #fff;
+}
+
+.order-item-meta {
+  font-size: 11px;
+  font-weight: 300;
+  color: #a89c9c;
+  line-height: 1.5;
+}
+
+.order-empty {
+  padding: 24px 18px;
+  border: 1px dashed #2e2828;
+  color: #8c827f;
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+/* =========================================================
+   Responsive
+   ========================================================= */
+@media (max-width: 1100px) {
+  .home-nav {
+    padding: 0 28px;
+    grid-template-columns: auto 1fr;
+  }
+
+  .home-wordmark {
+    justify-self: start;
+    align-items: flex-start;
+  }
+
+  .home-nav-links {
+    display: none;
+  }
+
+  .hero-showroom {
+    padding: 112px 28px 32px;
+  }
+
+  .lineup-sec,
+  .craft-sec {
+    padding: 76px 28px;
+  }
+
+  .lineup-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .craft-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .home-footer {
+    padding: 32px 28px;
+  }
+}
+
+@media (max-width: 600px) {
+  .home-nav {
+    padding: 0 16px;
+    height: 70px;
+  }
+
+  .home-wordmark-main {
+    font-size: 17px;
+    letter-spacing: .24em;
+    padding-left: .24em;
+  }
+
+  .home-wordmark-sub {
+    display: none;
+  }
+
+  .hero-showroom {
+    padding: 96px 16px 24px;
+  }
+
+  .hero-showroom-sub {
+    font-size: 13px;
+  }
+
+  .lineup-sec,
+  .craft-sec {
+    padding: 56px 16px;
+  }
+
+  .craft-steps {
+    grid-template-columns: 1fr;
+  }
+
+  .sec-hdr {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .home-footer {
+    padding: 24px 16px;
+  }
+}
