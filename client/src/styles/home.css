@@ -275,6 +275,22 @@
   margin-top: 22px;
 }
 
+.hero-slide-copy {
+  animation: heroCopyIn .55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+@keyframes heroCopyIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .hero-showroom-kicker {
   font-size: 11px;
   font-weight: 400;
@@ -507,7 +523,8 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  transition: border-color .3s ease, transform .35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow .35s ease;
+  contain: layout paint;
+  transition: background .35s ease, border-color .3s ease, transform .35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow .35s ease;
 }
 
 .car-card:hover {
@@ -530,23 +547,29 @@
   position: relative;
   aspect-ratio: 16 / 10;
   overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background .5s ease;
+  isolation: isolate;
+  transition: background .45s ease;
 }
 
-.car-card-media img {
+.car-card-img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
   mix-blend-mode: screen;
   filter: contrast(1.08) brightness(0.95);
+  opacity: 0;
   transform: scale(1.04);
-  transition: transform .6s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  transition: opacity .42s cubic-bezier(0.22, 1, 0.36, 1), transform .6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.car-card:hover .car-card-media img {
+.car-card-img.active {
+  opacity: 1;
+}
+
+.car-card:hover .car-card-img.active {
   transform: scale(1.1);
 }
 
@@ -554,6 +577,7 @@
   position: absolute;
   top: 16px;
   left: 18px;
+  z-index: 2;
   font-size: 11px;
   font-weight: 300;
   letter-spacing: .16em;
@@ -720,6 +744,7 @@
   background: #eae5df;
   color: var(--ltext);
   border-top: 1px solid #dcd5ce;
+  transition: background .4s ease, color .4s ease, border-color .4s ease;
 }
 
 .theme-dark .craft-sec {
@@ -787,13 +812,29 @@
   gap: 20px;
 }
 
-.craft-top-img {
+.craft-top-stage {
+  position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
+  overflow: hidden;
+}
+
+.craft-top-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
   display: block;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .42s cubic-bezier(0.22, 1, 0.36, 1);
   -webkit-mask-image: radial-gradient(closest-side, #000 88%, transparent 100%);
   mask-image: radial-gradient(closest-side, #000 88%, transparent 100%);
+}
+
+.craft-top-img.active {
+  opacity: 1;
 }
 
 .craft-tabs {
@@ -829,6 +870,7 @@
   background: var(--lcard);
   border: 1px solid var(--lline);
   padding: 20px;
+  transition: background .35s ease, border-color .35s ease, color .35s ease;
 }
 
 .csc-num {
@@ -898,6 +940,7 @@
   justify-content: space-between;
   gap: 20px;
   flex-wrap: wrap;
+  transition: background .4s ease, border-color .4s ease;
 }
 
 .theme-dark .home-footer {

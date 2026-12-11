@@ -1,6 +1,56 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { fetchConfiguration, fetchOrders } from '../utils/api.js';
+import { buildModelAssets, isLowMemoryDevice } from '../utils/imagePipeline.js';
 import { formatFullModelName } from '../utils/math.js';
+
+// Renders only the active image (+ previous image briefly during crossfade) to keep GPU/RAM usage minimal
+function CrossfadeImage({ src, alt, className }) {
+  const [layers, setLayers] = useState([{ src, active: true }]);
+
+  useEffect(() => {
+    setLayers((prev) => {
+      const current = prev[prev.length - 1];
+      if (current && current.src === src) return prev;
+      return [{ src: current.src, active: false }, { src, active: false }];
+    });
+  }, [src]);
+
+  useEffect(() => {
+    if (layers.length === 2 && !layers[1].active) {
+      let raf2 = 0;
+      const raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => {
+          setLayers((prev) =>
+            prev.length === 2 ? [prev[0], { ...prev[1], active: true }] : prev
+          );
+        });
+      });
+      const timer = setTimeout(() => {
+        setLayers((prev) => (prev.length === 2 ? [{ src: prev[1].src, active: true }] : prev));
+      }, 460);
+      return () => {
+        cancelAnimationFrame(raf1);
+        cancelAnimationFrame(raf2);
+        clearTimeout(timer);
+      };
+    }
+  }, [layers]);
+
+  return (
+    <>
+      {layers.map((layer, idx) => (
+        <img
+          key={`${layer.src}-${idx}`}
+          src={layer.src}
+          alt={alt}
+          decoding="async"
+          loading="lazy"
+          className={`${className}${layer.active ? ' active' : ''}`}
+        />
+      ))}
+    </>
+  );
+}
 
 const HERO_SLIDES = [
   {
@@ -34,21 +84,44 @@ export default function HomePage({ models, onEnterConfigurator, onLoadBuild }) {
   const [resuming, setResuming] = useState(false);
   const [scrolledPastHero, setScrolledPastHero] = useState(false);
   const [theme, setTheme] = useState('light'); // 'light' (warm alabaster gallery) | 'dark' (obsidian)
+  const heroRef = useRef(null);
 
   const heroSlide = HERO_SLIDES[heroIdx];
   const craftModel = models[craftIdx];
 
-  // Adaptive nav: dark over the dark 3-car hero, warm alabaster once scrolled into the gallery
+  // Adaptive nav via IntersectionObserver (zero forced layout/reflow on scroll)
   useEffect(() => {
-    const onScroll = () => {
-      const heroEl = document.getElementById('showroom');
-      const threshold = heroEl ? heroEl.offsetHeight - 88 : window.innerHeight - 88;
-      setScrolledPastHero(window.scrollY > threshold);
-    };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    const heroEl = heroRef.current;
+    if (!heroEl || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setScrolledPastHero(!entry.isIntersecting);
+      },
+      { rootMargin: '-88px 0px 0px 0px', threshold: 0 }
+    );
+    observer.observe(heroEl);
+    return () => observer.disconnect();
   }, []);
+
+  // Pre-warm primary studio model during idle time (skipped on low-RAM devices to avoid memory pressure)
+  useEffect(() => {
+    if (!models.length || isLowMemoryDevice()) return;
+    let cancelled = false;
+    const warm = () => {
+      if (!cancelled) buildModelAssets(models[0], null, true).catch(() => {});
+    };
+    const timer = setTimeout(() => {
+      if ('requestIdleCallback' in window) {
+        requestIdleCallback(warm, { timeout: 1200 });
+      } else {
+        warm();
+      }
+    }, 800);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [models]);
 
   // Refresh saved orders when landing on home or opening Garage
   useEffect(() => {
@@ -148,7 +221,7 @@ export default function HomePage({ models, onEnterConfigurator, onLoadBuild }) {
       </nav>
 
       {/* Section 1: Architectural 3-Car Showroom Hero */}
-      <section id="showroom" className="hero-showroom">
+      <section id="showroom" ref={heroRef} className="hero-showroom">
         <div
           className="hero-showroom-bg"
           style={{ backgroundImage: `url('/hero-showroom.jpg')` }}
@@ -156,9 +229,11 @@ export default function HomePage({ models, onEnterConfigurator, onLoadBuild }) {
         <div className="hero-showroom-scrim" />
 
         <div className="hero-showroom-content">
-          <div className="hero-showroom-kicker">{heroSlide.kicker}</div>
-          <h1 className="hero-showroom-title">{heroSlide.title}</h1>
-          <p className="hero-showroom-sub">{heroSlide.subtitle}</p>
+          <div key={heroIdx} className="hero-slide-copy">
+            <div className="hero-showroom-kicker">{heroSlide.kicker}</div>
+            <h1 className="hero-showroom-title">{heroSlide.title}</h1>
+            <p className="hero-showroom-sub">{heroSlide.subtitle}</p>
+          </div>
           <div className="hero-showroom-btns">
             <button
               type="button"
@@ -209,6 +284,9 @@ export default function HomePage({ models, onEnterConfigurator, onLoadBuild }) {
                   key={item.id}
                   type="button"
                   className="hero-fleet-chip"
+                  onMouseEnter={() => {
+                    if (!isLowMemoryDevice()) buildModelAssets(mod, null, true).catch(() => {});
+                  }}
                   onClick={() => onEnterConfigurator(mIdx, 0)}
                 >
                   <span className="hfc-dot" style={{ background: mod.paints[0].dot }} />
@@ -262,12 +340,19 @@ export default function HomePage({ models, onEnterConfigurator, onLoadBuild }) {
             const pIdx = cardPaints[mIdx] || 0;
             const activePaint = m.paints[pIdx];
             return (
-              <article key={m.id} className="car-card">
+              <article
+                key={m.id}
+                className="car-card"
+                onMouseEnter={() => {
+                  if (!isLowMemoryDevice()) buildModelAssets(m, null, true).catch(() => {});
+                }}
+              >
                 <div className="car-card-media" style={{ background: activePaint.stage }}>
                   <span className="car-card-idx">0{mIdx + 1}</span>
-                  <img
+                  <CrossfadeImage
                     src={encodeURI(activePaint.side)}
                     alt={`${formatFullModelName(m)} in ${activePaint.name}`}
+                    className="car-card-img"
                   />
                 </div>
 
@@ -341,11 +426,13 @@ export default function HomePage({ models, onEnterConfigurator, onLoadBuild }) {
 
         <div className="craft-grid">
           <div className="craft-visual">
-            <img
-              src={encodeURI(craftModel.paints[0].top)}
-              alt={`${formatFullModelName(craftModel)} overhead view`}
-              className="craft-top-img"
-            />
+            <div className="craft-top-stage">
+              <CrossfadeImage
+                src={encodeURI(craftModel.paints[0].top)}
+                alt={`${formatFullModelName(craftModel)} overhead view`}
+                className="craft-top-img"
+              />
+            </div>
             <div className="craft-tabs">
               {models.map((m, idx) => (
                 <button

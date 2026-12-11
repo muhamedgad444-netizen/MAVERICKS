@@ -20,7 +20,7 @@ import {
   formatOptionDelta,
   formatCurrency,
 } from '../utils/math.js';
-import { buildModelAssets } from '../utils/imagePipeline.js';
+import { buildModelAssets, isLowMemoryDevice } from '../utils/imagePipeline.js';
 import { saveConfiguration } from '../utils/api.js';
 import CheckoutModal from './CheckoutModal.jsx';
 
@@ -201,6 +201,7 @@ export default function Configurator({ models, initialConfig = null, onBackHome 
     }
 
     function scheduleBackgroundBuilds() {
+      if (isLowMemoryDevice()) return;
       const queue = MODELS.map((_, idx) => idx).filter((idx) => idx !== initModelIdx);
       const runNext = () => {
         if (destroyed || !queue.length) return;
