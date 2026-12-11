@@ -416,7 +416,19 @@ header.light .next-btn {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  margin-top: 14px;
+  margin-top: 10px;
+}
+
+.tk-price {
+  font-size: 11px;
+  font-weight: 300;
+  letter-spacing: .04em;
+  color: #7d7270;
+  margin-top: 2px;
+}
+
+.tk.cur .tk-price {
+  color: #c8a97e;
 }
 
 .tk-sep {
@@ -520,7 +532,20 @@ header.light .next-btn {
 }
 
 .wc.sel .wc-sub {
-  color: #b8aca8;
+  color: #8c827f;
+}
+
+.wc-price {
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: .04em;
+  color: #c8a97e;
+  margin-top: 4px;
+  padding-left: 30px;
+}
+
+.wc.sel .wc-price {
+  color: var(--accent);
 }
 
 .wc-thumb {
@@ -621,6 +646,18 @@ header.light .next-btn {
 .mc.sel .mc-title,
 .mc.sel .mc-num {
   color: var(--accent);
+}
+
+.mc-price {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 400;
+  color: #c8a97e;
+}
+
+.mc.sel .mc-price {
+  color: #7a6f6b;
 }
 
 .mc-swatch {
@@ -767,7 +804,71 @@ header.light .next-btn {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sc-action-btns {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sc-price-tag {
+  font-size: 11px;
+  font-weight: 400;
+  color: #8c827f;
+  margin-top: 3px;
+}
+
+.sc-fin-bar {
+  grid-column: 1 / -1;
+  border: 1px solid var(--lline);
+  background: #ede8e4;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.fin-pills {
+  display: inline-flex;
+  background: var(--lbar);
+  padding: 2px;
+  gap: 2px;
+}
+
+.fin-pill {
+  height: 28px;
+  padding: 0 12px;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: #6e6461;
+  cursor: pointer;
+  transition: background .2s ease, color .2s ease;
+}
+
+.fin-pill.active {
+  background: #121010;
+  color: #fff;
+}
+
+.fin-val {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ltext);
+}
+
+.fin-note {
+  font-size: 11px;
+  font-weight: 300;
+  color: #7c726f;
+  margin-left: 6px;
 }
 
 .share-btn {
@@ -1050,7 +1151,8 @@ header.light .hdr-home-btn:hover {
     align-self: center;
   }
 
-  .wc-sub {
+  .wc-sub,
+  .wc-price {
     padding-left: 0;
   }
 
@@ -1246,5 +1348,47 @@ header.light .hdr-home-btn:hover {
   .sc-wthumb {
     width: 50px;
     height: 50px;
+  }
+}
+
+/* Printable Dealer Build Specification Sheet */
+@media print {
+  html, body, #root, #app, #light, #summaryBody {
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+    color: #121010 !important;
+    clip-path: none !important;
+    opacity: 1 !important;
+  }
+
+  #dark, .tabs, .next-btn, .hdr-home-btn, .sc-actions, .fin-pills, .modal-backdrop {
+    display: none !important;
+  }
+
+  header.hdr.light {
+    position: static !important;
+    height: auto !important;
+    padding: 0 0 18px !important;
+    margin-bottom: 20px !important;
+    border-bottom: 1px solid #ccc !important;
+  }
+
+  #topbox {
+    position: relative !important;
+    left: auto !important;
+    top: auto !important;
+    width: 78% !important;
+    height: 260px !important;
+    margin: 0 auto 24px !important;
+    transform: none !important;
+  }
+
+  #specs {
+    position: static !important;
+    width: 100% !important;
+    transform: none !important;
   }
 }

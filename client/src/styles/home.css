@@ -28,7 +28,7 @@
   align-items: center;
   gap: 24px;
   z-index: 40;
-  background: rgba(7, 5, 5, 0.82);
+  background: rgba(7, 5, 5, 0.88);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid rgba(200, 169, 126, 0.14);
   transition: background .35s ease, border-color .35s ease;
@@ -378,6 +378,47 @@
   color: rgba(255, 255, 255, 0.28);
 }
 
+.hero-quick-fleet {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hero-fleet-chip {
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(12, 10, 10, 0.52);
+  backdrop-filter: blur(8px);
+  color: rgba(240, 236, 233, 0.86);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: .08em;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: border-color .25s ease, background .25s ease, color .25s ease, transform .2s ease;
+}
+
+.hero-fleet-chip:hover {
+  border-color: rgba(200, 169, 126, 0.65);
+  background: rgba(22, 18, 16, 0.78);
+  color: #fff;
+  transform: translateY(-2px);
+}
+
+.hfc-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.hfc-arrow {
+  color: #c8a97e;
+  font-size: 12px;
+}
+
 .hero-arrows {
   display: inline-flex;
   align-items: center;
@@ -682,8 +723,47 @@
 }
 
 .theme-dark .craft-sec {
-  background: var(--light);
-  border-top-color: #dcd5d1;
+  background: #0e0c0c;
+  color: #f4efec;
+  border-top-color: #1f1a1a;
+}
+
+.theme-dark .craft-sec .sec-desc {
+  color: #a89c9c;
+}
+
+.theme-dark .craft-visual {
+  background: #ebe7e3;
+  border-color: #2c2525;
+}
+
+.theme-dark .craft-step-card {
+  background: #161212;
+  border-color: #272121;
+}
+
+.theme-dark .csc-title {
+  color: #fff;
+}
+
+.theme-dark .csc-desc {
+  color: #a89c9c;
+}
+
+.theme-dark .compare-table {
+  background: #161212;
+  border-color: #272121;
+}
+
+.theme-dark .compare-table th,
+.theme-dark .compare-table td {
+  border-bottom-color: #272121;
+  color: #e8e2e0;
+}
+
+.theme-dark .compare-table tr.hl td {
+  background: rgba(196, 42, 42, 0.14);
+  color: #fff;
 }
 
 .craft-sec .sec-desc {
@@ -956,6 +1036,26 @@
   line-height: 1.5;
 }
 
+.order-reopen-btn {
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 5px 10px;
+  border: 1px solid #352d2d;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #e5d5be;
+  cursor: pointer;
+  transition: border-color .2s ease, background .2s ease, color .2s ease;
+}
+
+.order-reopen-btn:hover {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
 .order-empty {
   padding: 24px 18px;
   border: 1px dashed #2e2828;
@@ -985,6 +1085,10 @@
 
   .hero-showroom {
     padding: 112px 28px 32px;
+  }
+
+  .hero-quick-fleet {
+    display: none;
   }
 
   .lineup-sec,

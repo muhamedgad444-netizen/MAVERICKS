@@ -1,11 +1,18 @@
 import React, { useState } from 'react';
 import { submitOrder } from '../utils/api.js';
-import { formatFullModelName } from '../utils/math.js';
+import {
+  computeBuildPricing,
+  computeMonthlyEstimate,
+  formatCurrency,
+  formatFullModelName,
+  formatOptionDelta,
+} from '../utils/math.js';
 
 export default function CheckoutModal({ model, paintIndex, wheelIndex, interiorIndex, onClose }) {
   const [customerName, setCustomerName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
   const [notes, setNotes] = useState('');
+  const [plan, setPlan] = useState('cash'); // 'cash' | 'lease' | 'finance'
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [order, setOrder] = useState(null);
@@ -14,6 +21,7 @@ export default function CheckoutModal({ model, paintIndex, wheelIndex, interiorI
   const wheelName = model.wheels[wheelIndex];
   const interior = model.interiors[interiorIndex];
   const fullName = formatFullModelName(model);
+  const pricing = computeBuildPricing(model, paintIndex, wheelIndex, interiorIndex);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -24,15 +32,21 @@ export default function CheckoutModal({ model, paintIndex, wheelIndex, interiorI
     }
     setSubmitting(true);
     try {
+      const planNote =
+        plan === 'lease'
+          ? `[36-mo Lease ~${formatCurrency(computeMonthlyEstimate(pricing.totalPrice, 'lease'))}/mo]`
+          : plan === 'finance'
+          ? `[60-mo Finance ~${formatCurrency(computeMonthlyEstimate(pricing.totalPrice, 'finance'))}/mo]`
+          : '[Cash Purchase]';
       const created = await submitOrder({
         modelId: model.id,
         paintIndex,
         wheelIndex,
         interiorIndex,
-        totalPrice: model.priceNum,
+        totalPrice: pricing.totalPrice,
         customerName,
         customerEmail,
-        notes,
+        notes: [planNote, notes.trim()].filter(Boolean).join(' '),
       });
       setOrder(created);
     } catch (err) {
@@ -56,10 +70,21 @@ export default function CheckoutModal({ model, paintIndex, wheelIndex, interiorI
         </div>
 
         <div className="modal-summary">
-          <div><strong>Colour:</strong> {paint.name}</div>
-          <div><strong>Wheels:</strong> {wheelName} ({model.wheelSub})</div>
-          <div><strong>Interior:</strong> {interior.name}{interior.sub ? ` — ${interior.sub}` : ''}</div>
-          <div><strong>Estimated Price:</strong> {model.price}</div>
+          <div>
+            <strong>Base MSRP:</strong> {formatCurrency(pricing.basePrice)}
+          </div>
+          <div>
+            <strong>Colour:</strong> {paint.name} ({formatOptionDelta(pricing.paintPrice)})
+          </div>
+          <div>
+            <strong>Wheels:</strong> {wheelName} ({formatOptionDelta(pricing.wheelPrice)})
+          </div>
+          <div>
+            <strong>Interior:</strong> {interior.name} ({formatOptionDelta(pricing.interiorPrice)})
+          </div>
+          <div style={{ marginTop: '6px', paddingTop: '6px', borderTop: '1px solid #dcd5d1' }}>
+            <strong>Total Configured Price:</strong> {formatCurrency(pricing.totalPrice)}
+          </div>
         </div>
 
         {order ? (
@@ -67,8 +92,8 @@ export default function CheckoutModal({ model, paintIndex, wheelIndex, interiorI
             <div className="sc-lbl">Order Reference</div>
             <div className="order-code">{order.orderCode}</div>
             <p style={{ fontSize: '13px', color: '#5b524f', marginBottom: '20px' }}>
-              Thank you, {order.customerName}. Your configuration has been saved under{' '}
-              <strong>{order.customerEmail}</strong>.
+              Thank you, {order.customerName}. Your configuration ({formatCurrency(order.totalPrice)}) has been
+              saved under <strong>{order.customerEmail}</strong>.
             </p>
             <button className="modal-submit" type="button" onClick={onClose}>
               Return to Summary
@@ -76,6 +101,27 @@ export default function CheckoutModal({ model, paintIndex, wheelIndex, interiorI
           </div>
         ) : (
           <form onSubmit={handleSubmit}>
+            <div className="modal-field">
+              <label>Preferred Purchase Plan</label>
+              <div className="fin-pills" style={{ width: '100%' }}>
+                {[
+                  ['cash', 'Cash'],
+                  ['lease', `Lease · ${formatCurrency(computeMonthlyEstimate(pricing.totalPrice, 'lease'))}/mo`],
+                  ['finance', `Finance · ${formatCurrency(computeMonthlyEstimate(pricing.totalPrice, 'finance'))}/mo`],
+                ].map(([key, lbl]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    style={{ flex: 1 }}
+                    className={`fin-pill${plan === key ? ' active' : ''}`}
+                    onClick={() => setPlan(key)}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="modal-field">
               <label htmlFor="custName">Full Name</label>
               <input
@@ -110,7 +156,7 @@ export default function CheckoutModal({ model, paintIndex, wheelIndex, interiorI
             </div>
             {error && <div className="modal-err">{error}</div>}
             <button className="modal-submit" type="submit" disabled={submitting}>
-              {submitting ? 'Submitting...' : `Reserve Build · ${model.price}`}
+              {submitting ? 'Submitting...' : `Reserve Build · ${formatCurrency(pricing.totalPrice)}`}
             </button>
           </form>
         )}

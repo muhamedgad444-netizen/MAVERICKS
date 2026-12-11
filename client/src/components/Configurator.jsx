@@ -15,6 +15,10 @@ import {
   tween,
   waitMs,
   formatFullModelName,
+  computeBuildPricing,
+  computeMonthlyEstimate,
+  formatOptionDelta,
+  formatCurrency,
 } from '../utils/math.js';
 import { buildModelAssets } from '../utils/imagePipeline.js';
 import { saveConfiguration } from '../utils/api.js';
@@ -102,7 +106,8 @@ export default function Configurator({ models, initialConfig = null, onBackHome 
       zTopStage: 2,
       zTopPaint: 2,
       zTopShot: 2,
-      displayedPrice: MODELS[initModelIdx].priceNum,
+      finMode: 'cash',
+      displayedPrice: computeBuildPricing(MODELS[initModelIdx], initPaint, initWheel, initMat).totalPrice,
     };
 
     let geo = {
@@ -336,6 +341,7 @@ export default function Configurator({ models, initialConfig = null, onBackHome 
         tk.innerHTML =
           `<div class="tk-num">0${i + 1}</div>` +
           `<div class="tk-name">${p.name}</div>` +
+          `<div class="tk-price">${formatOptionDelta(p.price)}</div>` +
           `<div class="tk-dot" style="background:${p.dot}"></div>` +
           (i < mod.paints.length - 1 ? `<div class="tk-sep"></div>` : '');
         tk.addEventListener('click', (e) => {
@@ -352,6 +358,7 @@ export default function Configurator({ models, initialConfig = null, onBackHome 
       wheelCardsEl.innerHTML = '';
       wcEls = [];
       mod.wheels.forEach((wName, i) => {
+        const wPrice = mod.wheelPrices?.[i] || 0;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'wc' + (i === state.wheel ? ' sel' : '');
@@ -360,6 +367,7 @@ export default function Configurator({ models, initialConfig = null, onBackHome 
           `<div class="wc-info">` +
             `<div class="wc-title"><span class="wc-num">0${i + 1}</span><span>${wName}</span></div>` +
             `<div class="wc-sub">${mod.wheelSub}</div>` +
+            `<div class="wc-price">${formatOptionDelta(wPrice)}</div>` +
           `</div>` +
           `<img class="wc-thumb" src="${assets.wheels[i].thumbUrl}" alt="${wName}">`;
         btn.addEventListener('click', (e) => {
@@ -395,7 +403,7 @@ export default function Configurator({ models, initialConfig = null, onBackHome 
         btn.className = 'mc' + (i === state.mat ? ' sel' : '');
         btn.style.opacity = state.step === 3 ? '1' : '0';
         btn.innerHTML =
-          `<div class="mc-title"><span class="mc-num">0${i + 1}</span>${intItem.name}${intItem.sub ? `<br>${intItem.sub}` : ''}</div>` +
+          `<div class="mc-title"><span class="mc-num">0${i + 1}</span>${intItem.name}${intItem.sub ? `<br>${intItem.sub}` : ''}<br><span class="mc-price">${formatOptionDelta(intItem.price)}</span></div>` +
           `<div class="mc-swatch">` +
             `<div class="sw-l" style="background-image:url('${swUrl}')"></div>` +
             `<div class="sw-r" style="background-image:url('${swUrl}')"></div>` +
@@ -641,15 +649,21 @@ export default function Configurator({ models, initialConfig = null, onBackHome 
     }
 
     let priceAnimCancel = null;
-    function animateBrandAndPrice(modelIdx) {
-      const mod = MODELS[modelIdx];
-      document.title = `${mod.shortName} \u2014 Configurator`;
-      crossfadeBrandEl(darkBrand, mod.shortName);
-      crossfadeBrandEl(lightBrand, mod.shortName);
-
+    function animateTotalPrice() {
+      const { totalPrice: toVal } = computeBuildPricing(
+        MODELS[state.model],
+        state.paint,
+        state.wheel,
+        state.mat
+      );
       if (priceAnimCancel) priceAnimCancel.cancelled = true;
       const fromVal = state.displayedPrice;
-      const toVal = mod.priceNum;
+      if (Math.round(fromVal) === Math.round(toVal)) {
+        const formatted = formatCurrency(toVal);
+        darkPrice.textContent = formatted;
+        lightPrice.textContent = formatted;
+        return;
+      }
       const start = performance.now();
       const token = { cancelled: false };
       priceAnimCancel = token;
@@ -658,13 +672,21 @@ export default function Configurator({ models, initialConfig = null, onBackHome 
         const raw = clamp((now - start) / 400, 0, 1);
         const val = lerp(fromVal, toVal, outCubic(raw));
         state.displayedPrice = val;
-        const formatted = '$ ' + Math.round(val).toLocaleString('en-US');
+        const formatted = formatCurrency(val);
         darkPrice.textContent = formatted;
         lightPrice.textContent = formatted;
         if (raw < 1) requestAnimationFrame(stepPrice);
         else state.displayedPrice = toVal;
       }
       requestAnimationFrame(stepPrice);
+    }
+
+    function animateBrandAndPrice(modelIdx) {
+      const mod = MODELS[modelIdx];
+      document.title = `${mod.shortName} \u2014 Configurator`;
+      crossfadeBrandEl(darkBrand, mod.shortName);
+      crossfadeBrandEl(lightBrand, mod.shortName);
+      animateTotalPrice();
     }
 
     function applyFraming(shotEl, fIdx) {
@@ -698,11 +720,23 @@ export default function Configurator({ models, initialConfig = null, onBackHome 
       const swUrl = assets.swatches[state.mat];
       const op = fadeInAssets ? '0' : '1';
       const fullName = formatFullModelName(m);
+      const pricing = computeBuildPricing(m, state.paint, state.wheel, state.mat);
+
+      const getFinHtml = (mode) => {
+        if (mode === 'lease') {
+          return `${formatCurrency(computeMonthlyEstimate(pricing.totalPrice, 'lease'))} / mo<span class="fin-note">36 mo · 15% down est.</span>`;
+        }
+        if (mode === 'finance') {
+          return `${formatCurrency(computeMonthlyEstimate(pricing.totalPrice, 'finance'))} / mo<span class="fin-note">60 mo · 5.9% APR est.</span>`;
+        }
+        return `${formatCurrency(pricing.totalPrice)}<span class="fin-note">Base ${formatCurrency(pricing.basePrice)} + Options ${formatCurrency(pricing.optionsTotal)}</span>`;
+      };
 
       specsEl.innerHTML =
         `<div class="sc wide sc-stack">` +
           `<div class="sc-lbl">Model</div>` +
           `<div class="sc-val sc-model">${fullName}</div>` +
+          `<div class="sc-price-tag">Base MSRP ${formatCurrency(pricing.basePrice)}${pricing.optionsTotal > 0 ? ` · Selected Options + ${formatCurrency(pricing.optionsTotal)}` : ' · Standard Specification'}</div>` +
         `</div>` +
         `<div class="sc">` +
           `<div class="sc-lbl">${m.specs.a[0]}</div>` +
@@ -715,14 +749,14 @@ export default function Configurator({ models, initialConfig = null, onBackHome 
         `<div class="sc">` +
           `<div class="sc-lbl">Colour</div>` +
           `<div class="sc-row">` +
-            `<div class="sc-val">${p.name}</div>` +
+            `<div><div class="sc-val">${p.name}</div><div class="sc-price-tag">${formatOptionDelta(pricing.paintPrice)}</div></div>` +
             `<div class="sc-dot sum-fade" style="background:${p.dot};opacity:${op}"></div>` +
           `</div>` +
         `</div>` +
         `<div class="sc">` +
           `<div class="sc-lbl">Wheels</div>` +
           `<div class="sc-row">` +
-            `<div class="sc-val">${wName}</div>` +
+            `<div><div class="sc-val">${wName}</div><div class="sc-price-tag">${formatOptionDelta(pricing.wheelPrice)}</div></div>` +
             `<img class="sc-wthumb sum-fade" src="${thUrl}" alt="${wName}" style="opacity:${op}">` +
           `</div>` +
         `</div>` +
@@ -730,16 +764,41 @@ export default function Configurator({ models, initialConfig = null, onBackHome 
           `<div style="min-width:0">` +
             `<div class="sc-lbl">Interior</div>` +
             `<div class="sc-val">${intItem.name}${intItem.sub ? ' \u2014 ' + intItem.sub : ''}</div>` +
+            `<div class="sc-price-tag">${formatOptionDelta(pricing.interiorPrice)}</div>` +
           `</div>` +
           `<div class="sc-swatch sum-fade" style="opacity:${op}">` +
             `<div class="sw-l" style="background-image:url('${swUrl}')"></div>` +
             `<div class="sw-r" style="background-image:url('${swUrl}')"></div>` +
           `</div>` +
         `</div>` +
+        `<div class="sc-fin-bar">` +
+          `<div class="fin-pills">` +
+            `<button type="button" class="fin-pill${state.finMode === 'cash' ? ' active' : ''}" data-fin="cash">Cash</button>` +
+            `<button type="button" class="fin-pill${state.finMode === 'lease' ? ' active' : ''}" data-fin="lease">Lease 36m</button>` +
+            `<button type="button" class="fin-pill${state.finMode === 'finance' ? ' active' : ''}" data-fin="finance">Finance 60m</button>` +
+          `</div>` +
+          `<div class="fin-val" id="finValDisplay">${getFinHtml(state.finMode)}</div>` +
+        `</div>` +
         `<div class="sc-actions">` +
-          `<button type="button" class="share-btn" id="saveBuildBtn">Save &amp; Share Build</button>` +
+          `<div class="sc-action-btns">` +
+            `<button type="button" class="share-btn" id="saveBuildBtn">Save &amp; Share Build</button>` +
+            `<button type="button" class="share-btn" id="printBuildBtn">Print Spec Sheet</button>` +
+          `</div>` +
           `<span class="share-code-pill" id="shareCodeLabel"></span>` +
         `</div>`;
+
+      const finValEl = specsEl.querySelector('#finValDisplay');
+      specsEl.querySelectorAll('.fin-pill[data-fin]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.finMode = btn.dataset.fin;
+          specsEl.querySelectorAll('.fin-pill').forEach((b) => b.classList.toggle('active', b === btn));
+          finValEl.innerHTML = getFinHtml(state.finMode);
+        });
+      });
+
+      specsEl.querySelector('#printBuildBtn').addEventListener('click', () => {
+        window.print();
+      });
 
       const saveBtn = specsEl.querySelector('#saveBuildBtn');
       const codeLabel = specsEl.querySelector('#shareCodeLabel');
@@ -948,6 +1007,7 @@ export default function Configurator({ models, initialConfig = null, onBackHome 
     async function doColour(newIdx) {
       const oldIdx = state.paint;
       state.paint = newIdx;
+      animateTotalPrice();
       const fromPos = state.tickerColourPos;
 
       tween(550, (t) => {
@@ -1004,6 +1064,7 @@ export default function Configurator({ models, initialConfig = null, onBackHome 
       cancelLandingSpin();
       const oldIdx = state.wheel;
       state.wheel = newIdx;
+      animateTotalPrice();
       wcEls.forEach((el, i) => el.classList.toggle('sel', i === newIdx));
 
       const g = MODELS[state.model].geo;
@@ -1088,6 +1149,7 @@ export default function Configurator({ models, initialConfig = null, onBackHome 
     async function doMaterial(newIdx) {
       const oldIdx = state.mat;
       state.mat = newIdx;
+      animateTotalPrice();
       mcEls.forEach((el, i) => el.classList.toggle('sel', i === newIdx));
 
       await waitMs(130);
@@ -1609,6 +1671,7 @@ export default function Configurator({ models, initialConfig = null, onBackHome 
       if (destroyed) return;
 
       syncActiveModelDom(initModelIdx);
+      animateTotalPrice();
       computeLayout();
       app.classList.add('ready');
 

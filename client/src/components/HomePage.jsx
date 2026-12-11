@@ -195,6 +195,30 @@ export default function HomePage({ models, onEnterConfigurator, onLoadBuild }) {
             ))}
           </div>
 
+          <div className="hero-quick-fleet" aria-label="Quick configure showroom cars">
+            {[
+              { id: 'amg', label: 'AMG GT 63' },
+              { id: 'm4', label: 'M4 Competition' },
+              { id: '911', label: '911 Carrera S' },
+            ].map((item) => {
+              const mIdx = models.findIndex((m) => m.id === item.id);
+              if (mIdx < 0) return null;
+              const mod = models[mIdx];
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="hero-fleet-chip"
+                  onClick={() => onEnterConfigurator(mIdx, 0)}
+                >
+                  <span className="hfc-dot" style={{ background: mod.paints[0].dot }} />
+                  <span>{item.label}</span>
+                  <span className="hfc-arrow">→</span>
+                </button>
+              );
+            })}
+          </div>
+
           <div className="hero-arrows">
             <button
               type="button"
@@ -470,9 +494,27 @@ export default function HomePage({ models, onEnterConfigurator, onLoadBuild }) {
                         </div>
                         <div className="order-item-meta">
                           {[p?.name, w, intItem?.name].filter(Boolean).join(' · ')}
+                          {ord.notes ? <><br />{ord.notes}</> : null}
                           <br />
                           Reserved by {ord.customerName} ({ord.customerEmail})
                         </div>
+                        {mod && (
+                          <button
+                            type="button"
+                            className="order-reopen-btn"
+                            onClick={() => {
+                              setGarageOpen(false);
+                              onLoadBuild({
+                                modelId: ord.modelId,
+                                paintIndex: ord.paintIndex,
+                                wheelIndex: ord.wheelIndex,
+                                interiorIndex: ord.interiorIndex,
+                              });
+                            }}
+                          >
+                            Open in Studio →
+                          </button>
+                        )}
                       </div>
                     );
                   })}

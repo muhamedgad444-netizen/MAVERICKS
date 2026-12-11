@@ -111,3 +111,40 @@ export function formatFullModelName(m) {
   }
   return `${m.brand} ${m.name}`;
 }
+
+export function computeBuildPricing(model, paintIdx = 0, wheelIdx = 0, matIdx = 0) {
+  const basePrice = model.priceNum || 0;
+  const paintPrice = model.paints?.[paintIdx]?.price || 0;
+  const wheelPrice = model.wheelPrices?.[wheelIdx] || 0;
+  const interiorPrice = model.interiors?.[matIdx]?.price || 0;
+  const optionsTotal = paintPrice + wheelPrice + interiorPrice;
+  const totalPrice = basePrice + optionsTotal;
+  return { basePrice, paintPrice, wheelPrice, interiorPrice, optionsTotal, totalPrice };
+}
+
+export function formatOptionDelta(amount) {
+  if (!amount || amount <= 0) return 'Included';
+  return `+ $ ${amount.toLocaleString('en-US')}`;
+}
+
+export function formatCurrency(amount) {
+  return `$ ${Math.round(amount).toLocaleString('en-US')}`;
+}
+
+export function computeMonthlyEstimate(totalPrice, mode = 'lease') {
+  // Editorial illustrative agency calculator:
+  // Lease: 36 months, 15% down, 58% residual, ~0.0024 money factor
+  // Finance: 60 months, 15% down, 5.9% APR
+  const down = totalPrice * 0.15;
+  if (mode === 'lease') {
+    const residual = totalPrice * 0.58;
+    const dep = (totalPrice - down - residual) / 36;
+    const rent = (totalPrice - down + residual) * 0.0024;
+    return Math.round(dep + rent);
+  }
+  const principal = totalPrice - down;
+  const r = 0.059 / 12;
+  const n = 60;
+  const pmt = (principal * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+  return Math.round(pmt);
+}

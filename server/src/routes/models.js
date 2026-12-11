@@ -18,6 +18,7 @@ async function fetchModelsFromPg() {
       name: row.name,
       dot: row.dot,
       stage: row.stage,
+      price: row.price || 0,
       side: row.side_url,
       top: row.top_url,
       ...(row.align_side ? { alignSide: row.align_side } : {}),
@@ -26,9 +27,14 @@ async function fetchModelsFromPg() {
   }
 
   const wheelsByModel = new Map();
+  const wheelPricesByModel = new Map();
   for (const row of wheelsRes.rows) {
-    if (!wheelsByModel.has(row.model_id)) wheelsByModel.set(row.model_id, []);
+    if (!wheelsByModel.has(row.model_id)) {
+      wheelsByModel.set(row.model_id, []);
+      wheelPricesByModel.set(row.model_id, []);
+    }
     wheelsByModel.get(row.model_id).push(row.name);
+    wheelPricesByModel.get(row.model_id).push(row.price || 0);
   }
 
   const interiorsByModel = new Map();
@@ -37,6 +43,7 @@ async function fetchModelsFromPg() {
     interiorsByModel.get(row.model_id).push({
       name: row.name,
       sub: row.sub,
+      price: row.price || 0,
       url: row.url,
     });
   }
@@ -51,6 +58,7 @@ async function fetchModelsFromPg() {
     paints: paintsByModel.get(m.id) || [],
     wheelSheet: m.wheel_sheet,
     wheels: wheelsByModel.get(m.id) || [],
+    wheelPrices: wheelPricesByModel.get(m.id) || [],
     wheelSub: m.wheel_sub,
     interiors: interiorsByModel.get(m.id) || [],
     specs: {

@@ -82,14 +82,15 @@ export async function seedDatabase(client) {
     for (let pIdx = 0; pIdx < m.paints.length; pIdx++) {
       const p = m.paints[pIdx];
       await client.query(
-        `INSERT INTO paints (model_id, sort_order, name, dot, stage, side_url, top_url, align_side, align_top)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+        `INSERT INTO paints (model_id, sort_order, name, dot, stage, side_url, top_url, price, align_side, align_top)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
          ON CONFLICT (model_id, sort_order) DO UPDATE SET
            name = EXCLUDED.name,
            dot = EXCLUDED.dot,
            stage = EXCLUDED.stage,
            side_url = EXCLUDED.side_url,
            top_url = EXCLUDED.top_url,
+           price = EXCLUDED.price,
            align_side = EXCLUDED.align_side,
            align_top = EXCLUDED.align_top`,
         [
@@ -100,6 +101,7 @@ export async function seedDatabase(client) {
           p.stage,
           p.side,
           p.top,
+          p.price || 0,
           p.alignSide ? JSON.stringify(p.alignSide) : null,
           p.alignTop ? JSON.stringify(p.alignTop) : null,
         ]
@@ -107,24 +109,28 @@ export async function seedDatabase(client) {
     }
 
     for (let wIdx = 0; wIdx < m.wheels.length; wIdx++) {
+      const wPrice = m.wheelPrices?.[wIdx] || 0;
       await client.query(
-        `INSERT INTO wheels (model_id, sort_order, name)
-         VALUES ($1,$2,$3)
-         ON CONFLICT (model_id, sort_order) DO UPDATE SET name = EXCLUDED.name`,
-        [m.id, wIdx, m.wheels[wIdx]]
+        `INSERT INTO wheels (model_id, sort_order, name, price)
+         VALUES ($1,$2,$3,$4)
+         ON CONFLICT (model_id, sort_order) DO UPDATE SET
+           name = EXCLUDED.name,
+           price = EXCLUDED.price`,
+        [m.id, wIdx, m.wheels[wIdx], wPrice]
       );
     }
 
     for (let iIdx = 0; iIdx < m.interiors.length; iIdx++) {
       const intItem = m.interiors[iIdx];
       await client.query(
-        `INSERT INTO interiors (model_id, sort_order, name, sub, url)
-         VALUES ($1,$2,$3,$4,$5)
+        `INSERT INTO interiors (model_id, sort_order, name, sub, url, price)
+         VALUES ($1,$2,$3,$4,$5,$6)
          ON CONFLICT (model_id, sort_order) DO UPDATE SET
            name = EXCLUDED.name,
            sub = EXCLUDED.sub,
-           url = EXCLUDED.url`,
-        [m.id, iIdx, intItem.name, intItem.sub || '', intItem.url]
+           url = EXCLUDED.url,
+           price = EXCLUDED.price`,
+        [m.id, iIdx, intItem.name, intItem.sub || '', intItem.url, intItem.price || 0]
       );
     }
   }
